@@ -5,12 +5,27 @@ import sys
 import os
 
 project_root = os.path.dirname(os.path.abspath(__file__))
+anomaly_tool_dir = os.path.join(project_root, "anomaly_tool")
 
+_removed_paths = []
+if "" in sys.path:
+    sys.path.remove("")
+    _removed_paths.append("")
+if "." in sys.path:
+    sys.path.remove(".")
+    _removed_paths.append(".")
 if project_root in sys.path:
     sys.path.remove(project_root)
+    _removed_paths.append(project_root)
 
-anomaly_tool_dir = os.path.join(project_root, "anomaly_tool")
-sys.path.insert(0, anomaly_tool_dir)
+import river
+from river import anomaly, compose, preprocessing
+
+for p in reversed(_removed_paths):
+    sys.path.insert(0, p)
+
+if anomaly_tool_dir not in sys.path:
+    sys.path.insert(0, anomaly_tool_dir)
 
 from flask import Flask, jsonify, render_template, request
 import threading
@@ -259,10 +274,10 @@ if __name__ == "__main__":
     print("=" * 60)
     print("Anomaly Detection Dashboard")
     print("=" * 60)
-    print(f"Serving at: http://localhost:5000")
+    print(f"Serving at: http://localhost:5001")
     print("=" * 60)
     
     template_dir = os.path.join(anomaly_tool_dir, "templates")
     app.template_folder = template_dir
     
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=True, host="0.0.0.0", port=5001)
