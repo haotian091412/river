@@ -8,9 +8,9 @@ from typing import Optional
 
 from flask import Flask, jsonify, render_template, request
 
-from anomaly_tool.data_buffer import DataBuffer
-from anomaly_tool.detector import AnomalyDetector
-from anomaly_tool.data_generator import DataGenerator, DataStreamConfig
+from .data_buffer import DataBuffer
+from .detector import AnomalyDetector
+from .data_generator import DataGenerator, DataStreamConfig
 
 app = Flask(__name__)
 
