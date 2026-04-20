@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多臂老虎机 - 推荐策略选择工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .status-item {
+            text-align: center;
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .status-item label {
+            display: block;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .status-item value {
+            display: block;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .progress-container {
+            margin-top: 20px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .progress-bar {
+            height: 24px;
+            background: #e9ecef;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            transition: width 0.3s ease;
+        }
+        
+        .strategies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .strategy-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .strategy-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+        
+        .strategy-card.highlight {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border: 3px solid #ff6b6b;
+        }
+        
+        .strategy-card.best {
+            background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+            border: 3px solid #4CAF50;
+        }
+        
+        .strategy-name {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .strategy-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .metric {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .metric-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .metric-value.high {
+            color: #4CAF50;
+        }
+        
+        .metric-value.low {
+            color: #f44336;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+            height: 200px;
+            position: relative;
+        }
+        
+        .chart-bar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 100%;
+            padding: 0 20px;
+        }
+        
+        .chart-bar-item {
+            flex: 1;
+            margin: 0 10px;
+            text-align: center;
+        }
+        
+        .chart-bar-fill {
+            border-radius: 8px 8px 0 0;
+            transition: height 0.3s ease;
+        }
+        
+        .chart-bar-label {
+            margin-top: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+        
+        .result-message {
+            text-align: center;
+            padding: 30px;
+            margin-top: 20px;
+            border-radius: 16px;
+            font-size: 1.5em;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .result-message.success {
+            background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+            color: #2e7d32;
+            display: block;
+        }
+        
+        .result-message.error {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #c62828;
+            display: block;
+        }
+        
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .history-table th,
+        .history-table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .history-table th {
+            background: #f5f5f5;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .history-table tr:hover {
+            background: #fafafa;
+        }
+        
+        .true-prob-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-left: 8px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .running-indicator {
+            animation: pulse 1s infinite;
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎰 多臂老虎机 - 推荐策略选择工具</h1>
+        
+        <div class="card">
+            <h2>📊 运行状态</h2>
+            <div class="status-bar">
+                <div class="status-item">
+                    <label>当前轮次</label>
+                    <value id="currentRound">0 / 200</value>
+                </div>
+                <div class="status-item">
+                    <label>当前 Epsilon</label>
+                    <value id="epsilon">0.1000</value>
+                </div>
+                <div class="status-item">
+                    <label>最后选择策略</label>
+                    <value id="lastStrategy">-</value>
+                </div>
+                <div class="status-item">
+                    <label>最后 Reward</label>
+                    <value id="lastReward">-</value>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-label">
+                    <span>进度</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>🎯 策略详情</h2>
+            <div class="strategies-grid" id="strategiesGrid">
+                <div class="strategy-card" id="strategy-A">
+                    <div class="strategy-name">
+                        策略 A
+                        <span class="true-prob-badge">真实概率: 0.2</span>
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="metric">
+                            <div class="metric-label">选择次数</div>
+                            <div class="metric-value" id="pulls-A">0</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">选择比例</div>
+                            <div class="metric-value" id="share-A">0%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">平均 Reward</div>
+                            <div class="metric-value" id="mean-A">0.0000</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">状态</div>
+                            <div class="metric-value" id="status-A">-</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="strategy-card" id="strategy-B">
+                    <div class="strategy-name">
+                        策略 B
+                        <span class="true-prob-badge">真实概率: 0.5</span>
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="metric">
+                            <div class="metric-label">选择次数</div>
+                            <div class="metric-value" id="pulls-B">0</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">选择比例</div>
+                            <div class="metric-value" id="share-B">0%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">平均 Reward</div>
+                            <div class="metric-value" id="mean-B">0.0000</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">状态</div>
+                            <div class="metric-value" id="status-B">-</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="strategy-card" id="strategy-C">
+                    <div class="strategy-name">
+                        策略 C
+                        <span class="true-prob-badge">真实概率: 0.8</span>
+                    </div>
+                    <div class="strategy-metrics">
+                        <div class="metric">
+                            <div class="metric-label">选择次数</div>
+                            <div class="metric-value" id="pulls-C">0</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">选择比例</div>
+                            <div class="metric-value" id="share-C">0%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">平均 Reward</div>
+                            <div class="metric-value" id="mean-C">0.0000</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">状态</div>
+                            <div class="metric-value" id="status-C">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>📈 选择次数对比</h2>
+            <div class="chart-container">
+                <div class="chart-bar" id="chartBar">
+                    <div class="chart-bar-item">
+                        <div class="chart-bar-fill" id="chart-A" style="height: 0%; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);"></div>
+                        <div class="chart-bar-label">策略 A</div>
+                    </div>
+                    <div class="chart-bar-item">
+                        <div class="chart-bar-fill" id="chart-B" style="height: 0%; background: linear-gradient(180deg, #f093fb 0%, #f5576c 100%);"></div>
+                        <div class="chart-bar-label">策略 B</div>
+                    </div>
+                    <div class="chart-bar-item">
+                        <div class="chart-bar-fill" id="chart-C" style="height: 0%; background: linear-gradient(180deg, #d4fc79 0%, #96e6a1 100%);"></div>
+                        <div class="chart-bar-label">策略 C</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="result-message" id="resultMessage"></div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn" onclick="startSimulation()">▶ 开始模拟</button>
+                <button class="btn btn-secondary" id="resetBtn" onclick="resetSimulation()">🔄 重置</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let isRunning = false;
+        let updateInterval = null;
+        
+        async function fetchState() {
+            try {
+                const response = await fetch('/api/state');
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Error fetching state:', error);
+                return null;
+            }
+        }
+        
+        function updateUI(state) {
+            if (!state) return;
+            
+            document.getElementById('currentRound').textContent = `${state.round_num} / ${state.total_rounds}`;
+            document.getElementById('epsilon').textContent = state.current_epsilon?.toFixed(4) || '0.1000';
+            document.getElementById('lastStrategy').textContent = state.selected_arm || '-';
+            document.getElementById('lastReward').textContent = state.reward !== null ? state.reward.toFixed(1) : '-';
+            
+            const progress = state.round_num / state.total_rounds * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+            document.getElementById('progressPercent').textContent = `${progress.toFixed(1)}%`;
+            
+            const strategies = state.strategies;
+            let maxPulls = 0;
+            let bestStrategy = null;
+            
+            for (const [key, strategy] of Object.entries(strategies)) {
+                if (strategy.pulls > maxPulls) {
+                    maxPulls = strategy.pulls;
+                    bestStrategy = key;
+                }
+            }
+            
+            for (const [key, strategy] of Object.entries(strategies)) {
+                const card = document.getElementById(`strategy-${key}`);
+                
+                document.getElementById(`pulls-${key}`).textContent = strategy.pulls;
+                document.getElementById(`share-${key}`).textContent = (strategy.share * 100).toFixed(1) + '%';
+                document.getElementById(`mean-${key}`).textContent = strategy.mean_reward.toFixed(4);
+                
+                const meanEl = document.getElementById(`mean-${key}`);
+                meanEl.className = 'metric-value';
+                if (strategy.mean_reward >= 0.7) {
+                    meanEl.classList.add('high');
+                } else if (strategy.mean_reward < 0.3) {
+                    meanEl.classList.add('low');
+                }
+                
+                const statusEl = document.getElementById(`status-${key}`);
+                if (key === bestStrategy && state.round_num > 0) {
+                    statusEl.textContent = '🏆 最多选择';
+                    card.classList.add('best');
+                } else if (state.selected_arm === key) {
+                    statusEl.textContent = '✨ 刚选中';
+                    card.classList.add('highlight');
+                } else {
+                    statusEl.textContent = '-';
+                    card.classList.remove('best', 'highlight');
+                }
+                
+                if (key !== bestStrategy && key !== state.selected_arm) {
+                    card.classList.remove('best', 'highlight');
+                }
+            }
+            
+            const maxChartValue = Math.max(maxPulls, 1);
+            for (const [key, strategy] of Object.entries(strategies)) {
+                const chartHeight = (strategy.pulls / maxChartValue) * 100;
+                document.getElementById(`chart-${key}`).style.height = `${chartHeight}%`;
+            }
+            
+            if (state.converged && !state.running) {
+                const resultMessage = document.getElementById('resultMessage');
+                resultMessage.className = 'result-message success';
+                resultMessage.innerHTML = `
+                    ✅ BANDIT CONVERGED<br>
+                    <small>策略 C (真实概率 0.8) 被正确识别为最佳策略，被选择 ${strategies['C'].pulls} 次</small>
+                `;
+            } else if (!state.running && state.round_num === state.total_rounds) {
+                const resultMessage = document.getElementById('resultMessage');
+                resultMessage.className = 'result-message error';
+                resultMessage.innerHTML = `
+                    ❌ 未收敛<br>
+                    <small>策略 C 未被识别为最佳策略</small>
+                `;
+            }
+            
+            if (state.error) {
+                const resultMessage = document.getElementById('resultMessage');
+                resultMessage.className = 'result-message error';
+                resultMessage.innerHTML = `
+                    ❌ 错误<br>
+                    <small>${state.error}</small>
+                `;
+            }
+            
+            document.getElementById('startBtn').disabled = state.running;
+        }
+        
+        async function startSimulation() {
+            if (isRunning) return;
+            
+            try {
+                await fetch('/api/start', { method: 'POST' });
+                isRunning = true;
+                
+                document.getElementById('resultMessage').className = 'result-message';
+                document.getElementById('resultMessage').style.display = 'none';
+                
+                if (updateInterval) clearInterval(updateInterval);
+                updateInterval = setInterval(async () => {
+                    const state = await fetchState();
+                    updateUI(state);
+                    
+                    if (state && !state.running) {
+                        isRunning = false;
+                        clearInterval(updateInterval);
+                        document.getElementById('startBtn').disabled = false;
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error('Error starting simulation:', error);
+            }
+        }
+        
+        async function resetSimulation() {
+            try {
+                await fetch('/api/reset', { method: 'POST' });
+                isRunning = false;
+                
+                if (updateInterval) {
+                    clearInterval(updateInterval);
+                    updateInterval = null;
+                }
+                
+                document.getElementById('resultMessage').className = 'result-message';
+                document.getElementById('resultMessage').style.display = 'none';
+                
+                const state = await fetchState();
+                updateUI(state);
+                
+            } catch (error) {
+                console.error('Error resetting simulation:', error);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            const state = await fetchState();
+            updateUI(state);
+        });
+    </script>
+</body>
+</html>
