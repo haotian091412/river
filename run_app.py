@@ -110,7 +110,7 @@ def get_data_by_id(result_id: int):
                 "cpu_usage": result.cpu_usage,
                 "memory_usage": result.memory_usage,
                 "request_count": result.request_count,
-                "anomaly_score": result.anomaly_score,
+                "anomaly_score": round(result.anomaly_score, 2),
                 "is_anomaly": result.is_anomaly,
             },
         }
@@ -229,7 +229,7 @@ def inject_data():
             "data": {
                 "id": result.id,
                 "timestamp": result.timestamp.isoformat(),
-                "anomaly_score": result.anomaly_score,
+                "anomaly_score": round(result.anomaly_score, 2),
                 "is_anomaly": result.is_anomaly,
             },
         }
@@ -263,8 +263,8 @@ def get_stats():
                 "total_count": len(all_data),
                 "anomaly_count": anomaly_count,
                 "anomaly_rate": anomaly_count / len(all_data),
-                "avg_score": sum(scores) / len(scores),
-                "max_score": max(scores),
+                "avg_score": round(sum(scores) / len(scores), 2),
+                "max_score": round(max(scores), 2),
             },
         }
     )
