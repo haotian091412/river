@@ -53,7 +53,7 @@ class DataBuffer:
                 "cpu_usage": r.cpu_usage,
                 "memory_usage": r.memory_usage,
                 "request_count": r.request_count,
-                "anomaly_score": r.anomaly_score,
+                "anomaly_score": round(r.anomaly_score, 2),
                 "is_anomaly": r.is_anomaly,
             }
             for r in self._buffer
