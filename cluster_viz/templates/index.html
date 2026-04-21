@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Online Clustering Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #canvas-container canvas {
+            display: block;
+        }
+        
+        #controls {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+        
+        .control-group {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .control-group h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-play {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+        
+        .btn-play:hover {
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.6);
+        }
+        
+        .btn-pause {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn-pause:hover {
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+        }
+        
+        .btn-reset {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            box-shadow: 0 4px 15px rgba(250, 112, 154, 0.4);
+        }
+        
+        .btn-reset:hover {
+            box-shadow: 0 6px 20px rgba(250, 112, 154, 0.6);
+        }
+        
+        .btn-step {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+        
+        .btn-step:hover {
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.6);
+        }
+        
+        .button-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .button-row .btn {
+            flex: 1;
+            min-width: 60px;
+        }
+        
+        .slider-container {
+            margin: 10px 0;
+        }
+        
+        .slider-container label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .slider-container input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.5);
+            transition: transform 0.2s;
+        }
+        
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stats-row:last-child {
+            border-bottom: none;
+        }
+        
+        .stats-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+        }
+        
+        .stats-value {
+            color: #00d4ff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        #title {
+            text-align: center;
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+        
+        #title h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00d4ff 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        #title p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 5px;
+        }
+        
+        #tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            display: none;
+            max-width: 200px;
+        }
+        
+        #tooltip .tooltip-title {
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 5px;
+        }
+        
+        #tooltip .tooltip-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 3px 0;
+        }
+        
+        #tooltip .tooltip-item-label {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        #tooltip .tooltip-item-value {
+            font-weight: 500;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+        
+        .checkbox-container input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+        
+        .checkbox-container label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+        }
+        
+        .help-text {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="canvas-container"></div>
+        
+        <div id="controls">
+            <div id="title">
+                <h1>3D Online Clustering</h1>
+                <p>River KMeans Visualization</p>
+            </div>
+            
+            <div class="control-group">
+                <h3>Playback Controls</h3>
+                <div class="button-row" style="margin-bottom: 10px;">
+                    <button id="btnPlay" class="btn btn-play">Play</button>
+                    <button id="btnStep" class="btn btn-step">Step</button>
+                    <button id="btnReset" class="btn btn-reset">Reset</button>
+                </div>
+                
+                <div class="slider-container">
+                    <label>
+                        <span>Speed</span>
+                        <span id="speedValue">1.0x</span>
+                    </label>
+                    <input type="range" id="speedSlider" min="0.1" max="10" step="0.1" value="1">
+                </div>
+                
+                <div class="button-row">
+                    <button id="btnBatch10" class="btn">+10</button>
+                    <button id="btnBatch50" class="btn">+50</button>
+                    <button id="btnBatch100" class="btn">+100</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Statistics</h3>
+                <div class="stats-row">
+                    <span class="stats-label">Samples Processed</span>
+                    <span class="stats-value" id="sampleCount">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Clusters</span>
+                    <span class="stats-value" id="clusterCount">5</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Current Step</span>
+                    <span class="stats-value" id="currentStep">0</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Status</span>
+                    <span class="stats-value" id="statusText">Ready</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Visualization</h3>
+                <div class="checkbox-container">
+                    <input type="checkbox" id="showTrajectories" checked>
+                    <label for="showTrajectories">Show Center Trajectories</label>
+                </div>
+                <div class="checkbox-container">
+                    <input type="checkbox" id="showCenters" checked>
+                    <label for="showCenters">Show Cluster Centers</label>
+                </div>
+                <div class="checkbox-container">
+                    <input type="checkbox" id="showSamples" checked>
+                    <label for="showSamples">Show Samples</label>
+                </div>
+                <div class="help-text">
+                    Mouse: Drag to rotate, Scroll to zoom<br>
+                    Hover over points to see details
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Cluster Legend</h3>
+                <div class="legend" id="clusterLegend"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="tooltip"></div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        const API_BASE = 'http://localhost:5001/api';
+        
+        const clusterColors = [
+            0xff6b6b,
+            0x4ecdc4,
+            0xffe66d,
+            0x95e1d3,
+            0xf38181,
+            0xaa96da,
+            0xfcbad3,
+            0xa8d8ea
+        ];
+        
+        let scene, camera, renderer, controls;
+        let samplePoints = [];
+        let centerMeshes = [];
+        let trajectoryLines = [];
+        let raycaster, mouse;
+        let currentState = null;
+        let isPlaying = false;
+        let playInterval = null;
+        let currentSpeed = 1.0;
+        
+        let showTrajectories = true;
+        let showCenters = true;
+        let showSamples = true;
+        
+        function init() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a1a);
+            scene.fog = new THREE.Fog(0x0a0a1a, 20, 60);
+            
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+            camera.position.set(15, 12, 18);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+            
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.screenSpacePanning = false;
+            controls.minDistance = 5;
+            controls.maxDistance = 80;
+            
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 10);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            const pointLight1 = new THREE.PointLight(0x00d4ff, 0.5, 50);
+            pointLight1.position.set(-15, 10, -10);
+            scene.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0xff6b6b, 0.3, 50);
+            pointLight2.position.set(15, -10, 10);
+            scene.add(pointLight2);
+            
+            const gridHelper = new THREE.GridHelper(40, 40, 0x333366, 0x1a1a33);
+            gridHelper.position.y = -8;
+            scene.add(gridHelper);
+            
+            const axesHelper = new THREE.AxesHelper(10);
+            scene.add(axesHelper);
+            
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            renderer.domElement.addEventListener('mousemove', onMouseMove);
+            
+            window.addEventListener('resize', onWindowResize);
+            
+            setupUI();
+            
+            loadState();
+            
+            animate();
+        }
+        
+        function setupUI() {
+            document.getElementById('btnPlay').addEventListener('click', togglePlay);
+            document.getElementById('btnStep').addEventListener('click', step);
+            document.getElementById('btnReset').addEventListener('click', reset);
+            
+            document.getElementById('btnBatch10').addEventListener('click', () => batchProcess(10));
+            document.getElementById('btnBatch50').addEventListener('click', () => batchProcess(50));
+            document.getElementById('btnBatch100').addEventListener('click', () => batchProcess(100));
+            
+            const speedSlider = document.getElementById('speedSlider');
+            speedSlider.addEventListener('input', (e) => {
+                currentSpeed = parseFloat(e.target.value);
+                document.getElementById('speedValue').textContent = currentSpeed.toFixed(1) + 'x';
+                updatePlaySpeed();
+            });
+            
+            document.getElementById('showTrajectories').addEventListener('change', (e) => {
+                showTrajectories = e.target.checked;
+                updateVisibility();
+            });
+            
+            document.getElementById('showCenters').addEventListener('change', (e) => {
+                showCenters = e.target.checked;
+                updateVisibility();
+            });
+            
+            document.getElementById('showSamples').addEventListener('change', (e) => {
+                showSamples = e.target.checked;
+                updateVisibility();
+            });
+        }
+        
+        function updateVisibility() {
+            samplePoints.forEach(p => {
+                p.visible = showSamples;
+            });
+            
+            centerMeshes.forEach(m => {
+                if (m) m.visible = showCenters;
+            });
+            
+            trajectoryLines.forEach(t => {
+                if (t) t.visible = showTrajectories;
+            });
+        }
+        
+        async function loadState() {
+            try {
+                const response = await fetch(`${API_BASE}/state`);
+                currentState = await response.json();
+                updateVisualization();
+                updateUI();
+            } catch (error) {
+                console.error('Error loading state:', error);
+            }
+        }
+        
+        async function step() {
+            try {
+                const response = await fetch(`${API_BASE}/step`, { method: 'POST' });
+                const data = await response.json();
+                currentState = data.state;
+                updateVisualization();
+                updateUI();
+            } catch (error) {
+                console.error('Error stepping:', error);
+            }
+        }
+        
+        async function batchProcess(n) {
+            try {
+                const response = await fetch(`${API_BASE}/batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ n })
+                });
+                const data = await response.json();
+                currentState = data.state;
+                updateVisualization();
+                updateUI();
+            } catch (error) {
+                console.error('Error batch processing:', error);
+            }
+        }
+        
+        async function togglePlay() {
+            const btn = document.getElementById('btnPlay');
+            
+            if (isPlaying) {
+                isPlaying = false;
+                if (playInterval) {
+                    clearInterval(playInterval);
+                    playInterval = null;
+                }
+                
+                try {
+                    await fetch(`${API_BASE}/pause`, { method: 'POST' });
+                } catch (error) {
+                    console.error('Error pausing:', error);
+                }
+                
+                btn.textContent = 'Play';
+                btn.classList.remove('btn-pause');
+                btn.classList.add('btn-play');
+                document.getElementById('statusText').textContent = 'Paused';
+            } else {
+                isPlaying = true;
+                
+                try {
+                    await fetch(`${API_BASE}/play`, { method: 'POST' });
+                } catch (error) {
+                    console.error('Error playing:', error);
+                }
+                
+                startPlayLoop();
+                
+                btn.textContent = 'Pause';
+                btn.classList.remove('btn-play');
+                btn.classList.add('btn-pause');
+                document.getElementById('statusText').textContent = 'Playing';
+            }
+        }
+        
+        function startPlayLoop() {
+            if (playInterval) clearInterval(playInterval);
+            
+            const interval = Math.max(50, 200 / currentSpeed);
+            playInterval = setInterval(async () => {
+                if (!isPlaying) {
+                    clearInterval(playInterval);
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE}/step`, { method: 'POST' });
+                    const data = await response.json();
+                    currentState = data.state;
+                    updateVisualization();
+                    updateUI();
+                } catch (error) {
+                    console.error('Error in play loop:', error);
+                    isPlaying = false;
+                    clearInterval(playInterval);
+                }
+            }, interval);
+        }
+        
+        function updatePlaySpeed() {
+            if (isPlaying) {
+                startPlayLoop();
+            }
+            
+            fetch(`${API_BASE}/speed`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ speed: currentSpeed })
+            }).catch(error => console.error('Error setting speed:', error));
+        }
+        
+        async function reset() {
+            if (isPlaying) {
+                await togglePlay();
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/reset`, { method: 'POST' });
+                const data = await response.json();
+                currentState = data.state;
+                
+                clearScene();
+                updateVisualization();
+                updateUI();
+            } catch (error) {
+                console.error('Error resetting:', error);
+            }
+        }
+        
+        function clearScene() {
+            samplePoints.forEach(p => scene.remove(p));
+            samplePoints = [];
+            
+            centerMeshes.forEach(m => {
+                if (m) scene.remove(m);
+            });
+            centerMeshes = [];
+            
+            trajectoryLines.forEach(t => {
+                if (t) scene.remove(t);
+            });
+            trajectoryLines = [];
+        }
+        
+        function updateVisualization() {
+            if (!currentState) return;
+            
+            updateSamples();
+            updateCenters();
+            updateTrajectories();
+            updateLegend();
+        }
+        
+        function updateSamples() {
+            const samples = currentState.samples;
+            
+            while (samplePoints.length < samples.length) {
+                const idx = samplePoints.length;
+                const sample = samples[idx];
+                const clusterId = sample.cluster;
+                const color = clusterColors[clusterId % clusterColors.length];
+                
+                const geometry = new THREE.SphereGeometry(0.15, 8, 8);
+                const material = new THREE.MeshPhongMaterial({
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 0.3,
+                    shininess: 100
+                });
+                
+                const sphere = new THREE.Mesh(geometry, material);
+                sphere.position.set(sample.x, sample.y, sample.z);
+                sphere.userData = {
+                    type: 'sample',
+                    index: idx,
+                    cluster: clusterId,
+                    step: sample.step,
+                    x: sample.x,
+                    y: sample.y,
+                    z: sample.z
+                };
+                
+                scene.add(sphere);
+                samplePoints.push(sphere);
+            }
+        }
+        
+        function updateCenters() {
+            const centers = currentState.centers;
+            
+            while (centerMeshes.length < Object.keys(centers).length) {
+                const clusterId = centerMeshes.length;
+                const color = clusterColors[clusterId % clusterColors.length];
+                
+                const geometry = new THREE.IcosahedronGeometry(0.6, 1);
+                const material = new THREE.MeshPhongMaterial({
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 0.5,
+                    shininess: 100,
+                    wireframe: false
+                });
+                
+                const glowGeometry = new THREE.IcosahedronGeometry(0.9, 1);
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.2
+                });
+                
+                const glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
+                
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.add(glowMesh);
+                
+                mesh.userData = {
+                    type: 'center',
+                    cluster: clusterId
+                };
+                
+                scene.add(mesh);
+                centerMeshes.push(mesh);
+            }
+            
+            Object.entries(centers).forEach(([id, center]) => {
+                const clusterId = parseInt(id);
+                if (centerMeshes[clusterId]) {
+                    const mesh = centerMeshes[clusterId];
+                    
+                    const targetX = center.x;
+                    const targetY = center.y;
+                    const targetZ = center.z;
+                    
+                    mesh.position.x += (targetX - mesh.position.x) * 0.3;
+                    mesh.position.y += (targetY - mesh.position.y) * 0.3;
+                    mesh.position.z += (targetZ - mesh.position.z) * 0.3;
+                    
+                    mesh.rotation.x += 0.01;
+                    mesh.rotation.y += 0.01;
+                }
+            });
+        }
+        
+        function updateTrajectories() {
+            const trajectories = currentState.center_trajectories;
+            
+            while (trajectoryLines.length < Object.keys(trajectories).length) {
+                const clusterId = trajectoryLines.length;
+                const color = clusterColors[clusterId % clusterColors.length];
+                
+                const material = new THREE.LineBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.6,
+                    linewidth: 2
+                });
+                
+                const geometry = new THREE.BufferGeometry();
+                const line = new THREE.Line(geometry, material);
+                
+                scene.add(line);
+                trajectoryLines.push(line);
+            }
+            
+            Object.entries(trajectories).forEach(([id, points]) => {
+                const clusterId = parseInt(id);
+                const line = trajectoryLines[clusterId];
+                
+                if (line && points.length > 1) {
+                    const positions = new Float32Array(points.length * 3);
+                    
+                    points.forEach((p, i) => {
+                        positions[i * 3] = p.x;
+                        positions[i * 3 + 1] = p.y;
+                        positions[i * 3 + 2] = p.z;
+                    });
+                    
+                    line.geometry.dispose();
+                    line.geometry = new THREE.BufferGeometry();
+                    line.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                }
+            });
+        }
+        
+        function updateLegend() {
+            const legend = document.getElementById('clusterLegend');
+            legend.innerHTML = '';
+            
+            for (let i = 0; i < currentState.n_clusters; i++) {
+                const color = clusterColors[i % clusterColors.length];
+                const hexColor = '#' + color.toString(16).padStart(6, '0');
+                
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="legend-color" style="background: ${hexColor}"></div>
+                    <span>Cluster ${i}</span>
+                `;
+                legend.appendChild(item);
+            }
+        }
+        
+        function updateUI() {
+            if (!currentState) return;
+            
+            document.getElementById('sampleCount').textContent = currentState.total_samples;
+            document.getElementById('clusterCount').textContent = currentState.n_clusters;
+            document.getElementById('currentStep').textContent = currentState.current_step;
+        }
+        
+        function onMouseMove(event) {
+            const container = document.getElementById('canvas-container');
+            const rect = renderer.domElement.getBoundingClientRect();
+            
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            
+            const allMeshes = [...samplePoints, ...centerMeshes.filter(m => m)];
+            const intersects = raycaster.intersectObjects(allMeshes);
+            
+            const tooltip = document.getElementById('tooltip');
+            
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                const data = object.userData;
+                
+                let tooltipHTML = '';
+                
+                if (data.type === 'sample') {
+                    tooltipHTML = `
+                        <div class="tooltip-title">Sample #${data.index}</div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Cluster:</span>
+                            <span class="tooltip-item-value">${data.cluster}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Step:</span>
+                            <span class="tooltip-item-value">${data.step}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">X:</span>
+                            <span class="tooltip-item-value">${data.x.toFixed(3)}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Y:</span>
+                            <span class="tooltip-item-value">${data.y.toFixed(3)}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Z:</span>
+                            <span class="tooltip-item-value">${data.z.toFixed(3)}</span>
+                        </div>
+                    `;
+                } else if (data.type === 'center') {
+                    const centers = currentState.centers;
+                    const center = centers[data.cluster.toString()];
+                    const trajectories = currentState.center_trajectories;
+                    const trajectory = trajectories[data.cluster.toString()];
+                    
+                    tooltipHTML = `
+                        <div class="tooltip-title">Cluster Center</div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Cluster:</span>
+                            <span class="tooltip-item-value">${data.cluster}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">X:</span>
+                            <span class="tooltip-item-value">${center.x.toFixed(3)}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Y:</span>
+                            <span class="tooltip-item-value">${center.y.toFixed(3)}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Z:</span>
+                            <span class="tooltip-item-value">${center.z.toFixed(3)}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span class="tooltip-item-label">Trajectory Points:</span>
+                            <span class="tooltip-item-value">${trajectory.length}</span>
+                        </div>
+                    `;
+                }
+                
+                if (tooltipHTML) {
+                    tooltip.innerHTML = tooltipHTML;
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (event.clientX + 15) + 'px';
+                    tooltip.style.top = (event.clientY + 15) + 'px';
+                }
+            } else {
+                tooltip.style.display = 'none';
+            }
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            
+            renderer.setSize(width, height);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            controls.update();
+            
+            centerMeshes.forEach((mesh, i) => {
+                if (mesh && currentState) {
+                    const centers = currentState.centers;
+                    const center = centers[i.toString()];
+                    if (center) {
+                        mesh.position.x += (center.x - mesh.position.x) * 0.1;
+                        mesh.position.y += (center.y - mesh.position.y) * 0.1;
+                        mesh.position.z += (center.z - mesh.position.z) * 0.1;
+                    }
+                    mesh.rotation.x += 0.005;
+                    mesh.rotation.y += 0.01;
+                }
+            });
+            
+            samplePoints.forEach((point, i) => {
+                const pulse = Math.sin(Date.now() * 0.003 + i * 0.1) * 0.5 + 0.5;
+                point.scale.setScalar(0.9 + pulse * 0.2);
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
