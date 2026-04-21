@@ -212,14 +212,18 @@ def handle_create_model(data):
     global training_states, active_model_name
     
     print(f'收到 create_model 事件: {data}')
+    print(f'当前 training_states: {list(training_states.keys())}')
     
     model_name = data.get('name', 'default')
     optimizer_type = data.get('optimizer', 'sgd')
     lr = data.get('lr', 0.01)
     
     if model_name in training_states:
-        emit('error', {'message': f'Model {model_name} already exists'})
+        print(f'模型 {model_name} 已存在')
+        socketio.emit('error', {'message': f'Model {model_name} already exists'})
         return
+    
+    print(f'创建新模型: {model_name}')
     
     scaler, model, metric, dataset = create_model(optimizer_type, lr)
     
@@ -235,7 +239,10 @@ def handle_create_model(data):
     training_states[model_name] = state
     active_model_name = model_name
     
-    emit('model_created', {
+    print(f'模型创建成功，当前 training_states: {list(training_states.keys())}')
+    print(f'发送 model_created 事件')
+    
+    socketio.emit('model_created', {
         'name': model_name,
         'optimizer': optimizer_type,
         'lr': lr
@@ -325,4 +332,4 @@ def handle_get_step_details(data):
 
 
 if __name__ == '__main__':
-    socketio.run(app, debug=True, host='0.0.0.0', port=5001)
+    socketio.run(app, debug=False, host='0.0.0.0', port=5001)
