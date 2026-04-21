@@ -698,19 +698,35 @@
             initSocketIO() {
                 const statusEl = document.getElementById('status');
                 
+                if (typeof io === 'undefined') {
+                    console.error('socket.io 脚本未加载');
+                    if (statusEl) {
+                        statusEl.className = 'status-disconnected';
+                        statusEl.innerHTML = '错误: socket.io 脚本未加载';
+                    }
+                    return;
+                }
+                
                 try {
+                    console.log('正在连接 socket.io...');
                     this.socket = io('http://localhost:5001', {
                         transports: ['websocket', 'polling']
                     });
                     
                     this.socket.on('connect', () => {
-                        statusEl.className = 'status-connected';
-                        statusEl.innerHTML = '已连接到服务器';
+                        console.log('Socket 连接成功');
+                        if (statusEl) {
+                            statusEl.className = 'status-connected';
+                            statusEl.innerHTML = '已连接到服务器';
+                        }
                     });
                     
                     this.socket.on('disconnect', () => {
-                        statusEl.className = 'status-disconnected';
-                        statusEl.innerHTML = '与服务器断开连接';
+                        console.log('Socket 断开连接');
+                        if (statusEl) {
+                            statusEl.className = 'status-disconnected';
+                            statusEl.innerHTML = '与服务器断开连接';
+                        }
                     });
                     
                     this.socket.on('model_created', (data) => {
@@ -723,6 +739,7 @@
                         };
                         this.activeModel = data.name;
                         this.updateModelList();
+                        this.updateUIState();
                         this.showMessage(`模型 ${data.name} 创建成功！`, 'success');
                     });
                     
@@ -881,15 +898,32 @@
                 });
                 
                 document.getElementById('btn-create').addEventListener('click', () => {
+                    console.log('创建模型按钮被点击');
+                    
                     const name = document.getElementById('model-name').value.trim() || 'model_' + Date.now();
                     const optimizer = document.getElementById('optimizer').value;
                     const lr = parseFloat(document.getElementById('learning-rate').value) || 0.01;
+                    
+                    console.log('模型名称:', name, '优化器:', optimizer, '学习率:', lr);
                     
                     if (this.models[name]) {
                         this.showMessage(`模型 ${name} 已存在`, 'error');
                         return;
                     }
                     
+                    if (!this.socket) {
+                        console.error('Socket 未初始化');
+                        this.showMessage('错误: 未连接到服务器', 'error');
+                        return;
+                    }
+                    
+                    if (!this.socket.connected) {
+                        console.error('Socket 未连接');
+                        this.showMessage('错误: 未连接到服务器', 'error');
+                        return;
+                    }
+                    
+                    console.log('发送 create_model 事件');
                     this.socket.emit('create_model', {
                         name: name,
                         optimizer: optimizer,
