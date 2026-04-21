@@ -540,11 +540,30 @@
             }
             
             createSurface(W1, W2, loss, curvature) {
+                const isValid2DArray = (arr, size) => {
+                    if (!arr || !Array.isArray(arr) || arr.length === 0) return false;
+                    if (size && arr.length !== size) return false;
+                    if (!Array.isArray(arr[0]) || arr[0].length === 0) return false;
+                    return true;
+                };
+                
+                if (!isValid2DArray(W1) || !isValid2DArray(W2) || !isValid2DArray(loss)) {
+                    console.warn('createSurface: 无效的参数', { W1, W2, loss });
+                    return null;
+                }
+                
+                const gridSize = W1.length;
+                if (W2.length !== gridSize || loss.length !== gridSize) {
+                    console.warn('createSurface: 数组长度不一致', { W1_len: W1.length, W2_len: W2.length, loss_len: loss.length });
+                    return null;
+                }
+                
+                const hasValidCurvature = curvature && isValid2DArray(curvature, gridSize);
+                
                 if (this.surfaceMesh) {
                     this.scene.remove(this.surfaceMesh);
                 }
                 
-                const gridSize = W1.length;
                 const geometry = new THREE.PlaneGeometry(10, 10, gridSize - 1, gridSize - 1);
                 
                 const positions = geometry.attributes.position.array;
@@ -555,9 +574,11 @@
                 
                 for (let i = 0; i < gridSize; i++) {
                     for (let j = 0; j < gridSize; j++) {
-                        minLoss = Math.min(minLoss, loss[i][j]);
-                        maxLoss = Math.max(maxLoss, loss[i][j]);
-                        if (curvature) {
+                        if (loss[i] !== undefined && loss[i][j] !== undefined) {
+                            minLoss = Math.min(minLoss, loss[i][j]);
+                            maxLoss = Math.max(maxLoss, loss[i][j]);
+                        }
+                        if (hasValidCurvature && curvature[i] !== undefined && curvature[i][j] !== undefined) {
                             minCurv = Math.min(minCurv, curvature[i][j]);
                             maxCurv = Math.max(maxCurv, curvature[i][j]);
                         }
@@ -566,6 +587,13 @@
                 
                 const lossRange = maxLoss - minLoss || 1;
                 const curvRange = maxCurv - minCurv || 1;
+                
+                if (W1[0] === undefined || W2[0] === undefined || 
+                    W1[0][0] === undefined || W1[0][gridSize - 1] === undefined ||
+                    W2[0][0] === undefined || W2[0][gridSize - 1] === undefined) {
+                    console.warn('createSurface: 无法计算缩放因子，数据不完整');
+                    return null;
+                }
                 
                 const scaleX = 10 / (W1[0][gridSize - 1] - W1[0][0] || 1);
                 const scaleY = 10 / (W2[0][gridSize - 1] - W2[0][0] || 1);
@@ -576,16 +604,20 @@
                     for (let j = 0; j < gridSize; j++) {
                         const idx = (i * gridSize + j) * 3;
                         
-                        const x = W1[i][j] * scaleX + offsetX;
-                        const z = W2[i][j] * scaleY + offsetY;
-                        const y = ((loss[i][j] - minLoss) / lossRange) * 4 - 1;
+                        const w1 = W1[i] !== undefined ? W1[i][j] : 0;
+                        const w2 = W2[i] !== undefined ? W2[i][j] : 0;
+                        const l = loss[i] !== undefined ? loss[i][j] : minLoss;
+                        
+                        const x = (w1 || 0) * scaleX + offsetX;
+                        const z = (w2 || 0) * scaleY + offsetY;
+                        const y = ((l - minLoss) / lossRange) * 4 - 1;
                         
                         positions[idx] = x;
                         positions[idx + 1] = y;
                         positions[idx + 2] = z;
                         
                         let color;
-                        if (curvature) {
+                        if (hasValidCurvature && curvature[i] !== undefined && curvature[i][j] !== undefined) {
                             const curvNorm = (curvature[i][j] - minCurv) / curvRange;
                             if (curvNorm < 0.5) {
                                 color = new THREE.Color().setHSL(0.3, 0.8, 0.5);
@@ -593,7 +625,7 @@
                                 color = new THREE.Color().setHSL(0.95, 0.8, 0.3 + curvNorm * 0.4);
                             }
                         } else {
-                            const lossNorm = (loss[i][j] - minLoss) / lossRange;
+                            const lossNorm = ((l - minLoss) / lossRange) || 0;
                             color = new THREE.Color().setHSL(0.3 - lossNorm * 0.3, 0.8, 0.5 - lossNorm * 0.2);
                         }
                         
@@ -695,6 +727,88 @@
                 }
             }
             
+            updatePathSimple(history) {
+                if (this.pathLine) {
+                    this.scene.remove(this.pathLine);
+                }
+                if (this.currentPoint) {
+                    this.scene.remove(this.currentPoint);
+                }
+                
+                if (!history || history.length === 0) return;
+                
+                this.pathPoints = [];
+                
+                let minW1 = Infinity, maxW1 = -Infinity;
+                let minW2 = Infinity, maxW2 = -Infinity;
+                let minLoss = Infinity, maxLoss = -Infinity;
+                
+                for (const step of history) {
+                    const weights = step.weights;
+                    const weightKeys = Object.keys(weights).filter(k => k !== '_intercept');
+                    
+                    if (weightKeys.length >= 2) {
+                        const w1 = weights[weightKeys[0]];
+                        const w2 = weights[weightKeys[1]];
+                        const loss = step.loss;
+                        
+                        minW1 = Math.min(minW1, w1);
+                        maxW1 = Math.max(maxW1, w1);
+                        minW2 = Math.min(minW2, w2);
+                        maxW2 = Math.max(maxW2, w2);
+                        minLoss = Math.min(minLoss, loss);
+                        maxLoss = Math.max(maxLoss, loss);
+                    }
+                }
+                
+                const rangeW1 = maxW1 - minW1 || 1;
+                const rangeW2 = maxW2 - minW2 || 1;
+                const rangeLoss = maxLoss - minLoss || 1;
+                
+                for (const step of history) {
+                    const weights = step.weights;
+                    const weightKeys = Object.keys(weights).filter(k => k !== '_intercept');
+                    
+                    if (weightKeys.length >= 2) {
+                        const w1 = weights[weightKeys[0]];
+                        const w2 = weights[weightKeys[1]];
+                        const loss = step.loss;
+                        
+                        const x = ((w1 - minW1) / rangeW1) * 10 - 5;
+                        const z = ((w2 - minW2) / rangeW2) * 10 - 5;
+                        const y = ((loss - minLoss) / rangeLoss) * 4 - 1;
+                        
+                        this.pathPoints.push(new THREE.Vector3(x, y, z));
+                    }
+                }
+                
+                if (this.pathPoints.length > 1) {
+                    const geometry = new THREE.BufferGeometry().setFromPoints(this.pathPoints);
+                    const material = new THREE.LineBasicMaterial({
+                        color: 0xfeca57,
+                        linewidth: 2,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                    this.pathLine = new THREE.Line(geometry, material);
+                    this.scene.add(this.pathLine);
+                }
+                
+                if (this.pathPoints.length > 0) {
+                    const lastPoint = this.pathPoints[this.pathPoints.length - 1];
+                    
+                    const sphereGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                    const sphereMaterial = new THREE.MeshPhongMaterial({
+                        color: 0xe94560,
+                        emissive: 0xe94560,
+                        emissiveIntensity: 0.3
+                    });
+                    this.currentPoint = new THREE.Mesh(sphereGeometry, sphereMaterial);
+                    this.currentPoint.position.copy(lastPoint);
+                    this.scene.add(this.currentPoint);
+                }
+            }
+            
             initSocketIO() {
                 const statusEl = document.getElementById('status');
                 
@@ -778,7 +892,7 @@
                         if (data.model_name === this.activeModel) {
                             this.updateStats(data);
                             
-                            if (data.surface && data.surface.W1) {
+                            if (data.surface && data.surface.W1 && data.surface.loss) {
                                 const surfaceInfo = this.createSurface(
                                     data.surface.W1,
                                     data.surface.W2,
@@ -789,6 +903,8 @@
                                 if (surfaceInfo) {
                                     this.updatePath(model.history, surfaceInfo);
                                 }
+                            } else if (model.history.length > 0) {
+                                this.updatePathSimple(model.history);
                             }
                             
                             this.updateSlider();

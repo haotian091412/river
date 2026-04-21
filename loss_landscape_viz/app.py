@@ -81,7 +81,8 @@ def compute_loss_around_point(model, scaler, x, y_true, center_weights, grid_siz
     W1, W2 = np.meshgrid(w1_grid, w2_grid)
     loss_surface = np.zeros_like(W1)
     
-    original_weights = dict(model.weights)
+    original_w1 = model.weights.get(w1_key, 0)
+    original_w2 = model.weights.get(w2_key, 0)
     original_intercept = model.intercept
     
     x_scaled = scaler.transform_one(x)
@@ -91,14 +92,12 @@ def compute_loss_around_point(model, scaler, x, y_true, center_weights, grid_siz
             model.weights[w1_key] = W1[i, j]
             model.weights[w2_key] = W2[i, j]
             
-            if '_intercept' in weights:
-                model.intercept = weights['_intercept']
-            
             y_pred = model._raw_dot_one(x_scaled)
             loss = model.loss(y_true, y_pred)
             loss_surface[i, j] = loss
     
-    model.weights = original_weights
+    model.weights[w1_key] = original_w1
+    model.weights[w2_key] = original_w2
     model.intercept = original_intercept
     
     return W1.tolist(), W2.tolist(), loss_surface.tolist()
@@ -128,9 +127,10 @@ def training_loop(model_name: str):
                 socketio.emit('training_complete', {'model_name': model_name})
                 break
             
-            x_scaled = state.scaler.learn_one(x).transform_one(x)
+            state.scaler.learn_one(x)
+            x_scaled = state.scaler.transform_one(x)
             
-            y_pred = state.model.predict_proba_one(x_scaled)
+            y_pred = state.model.predict_one(x_scaled)
             state.metric.update(y_true, y_pred)
             
             current_weights = get_model_weights(state.model)
@@ -138,6 +138,9 @@ def training_loop(model_name: str):
             current_loss = state.model.loss(y_true, raw_pred)
             
             state.model.learn_one(x_scaled, y_true)
+            
+            if state.current_step % 100 == 0:
+                print(f'Step {state.current_step}: weights = {list(current_weights.keys())}, loss = {current_loss:.6f}')
             
             step_data = {
                 'step': state.current_step,
@@ -152,10 +155,16 @@ def training_loop(model_name: str):
             state.current_step += 1
             
             W1, W2, loss_surface = None, None, None
-            if state.current_step % 5 == 0:
+            curvature = None
+            
+            weight_keys = [k for k in current_weights.keys() if k != '_intercept']
+            
+            if state.current_step % 5 == 0 and len(weight_keys) >= 2:
                 W1, W2, loss_surface = compute_loss_around_point(
                     state.model, state.scaler, x, y_true, current_weights
                 )
+                if loss_surface:
+                    curvature = compute_curvature(loss_surface)
             
             socketio.emit('training_update', {
                 **step_data,
@@ -163,7 +172,7 @@ def training_loop(model_name: str):
                     'W1': W1,
                     'W2': W2,
                     'loss': loss_surface,
-                    'curvature': compute_curvature(loss_surface) if loss_surface else None
+                    'curvature': curvature
                 } if W1 else None
             })
         
@@ -220,7 +229,7 @@ def handle_create_model(data):
     
     if model_name in training_states:
         print(f'模型 {model_name} 已存在')
-        socketio.emit('error', {'message': f'Model {model_name} already exists'})
+        emit('error', {'message': f'Model {model_name} already exists'})
         return
     
     print(f'创建新模型: {model_name}')
@@ -240,9 +249,9 @@ def handle_create_model(data):
     active_model_name = model_name
     
     print(f'模型创建成功，当前 training_states: {list(training_states.keys())}')
-    print(f'发送 model_created 事件')
+    print(f'发送 model_created 事件给当前客户端')
     
-    socketio.emit('model_created', {
+    emit('model_created', {
         'name': model_name,
         'optimizer': optimizer_type,
         'lr': lr
