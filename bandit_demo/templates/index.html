@@ -175,36 +175,62 @@
         
         .chart-container {
             margin-top: 20px;
-            height: 200px;
-            position: relative;
+            height: 220px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 40px;
+            padding: 0 40px;
+        }
+        
+        .chart-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+            height: 100%;
+        }
+        
+        .chart-bar-wrapper {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background-color: #f0f0f0;
+            border-radius: 4px 4px 0 0;
         }
         
         .chart-bar {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-around;
-            height: 100%;
-            padding: 0 20px;
-        }
-        
-        .chart-bar-item {
-            flex: 1;
-            margin: 0 10px;
-            text-align: center;
-        }
-        
-        .chart-bar-fill {
-            width: 60%;
-            margin: 0 auto;
-            min-height: 4px;
-            border-radius: 8px 8px 0 0;
+            width: 50px;
+            min-height: 8px;
+            border-radius: 4px 4px 0 0;
             transition: height 0.3s ease;
         }
         
-        .chart-bar-label {
-            margin-top: 8px;
+        .chart-bar.a {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .chart-bar.b {
+            background: linear-gradient(180deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .chart-bar.c {
+            background: linear-gradient(180deg, #d4fc79 0%, #96e6a1 100%);
+        }
+        
+        .chart-label {
+            margin-top: 10px;
             font-weight: bold;
             color: #555;
+            font-size: 1.1em;
+        }
+        
+        .chart-count {
+            margin-top: 4px;
+            font-size: 0.9em;
+            color: #888;
         }
         
         .controls {
@@ -437,19 +463,26 @@
         <div class="card">
             <h2>📈 选择次数对比</h2>
             <div class="chart-container">
-                <div class="chart-bar" id="chartBar">
-                    <div class="chart-bar-item">
-                        <div class="chart-bar-fill" id="chart-A" style="height: 0%; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);"></div>
-                        <div class="chart-bar-label">策略 A</div>
+                <div class="chart-column">
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar a" id="bar-A" style="height: 4px;"></div>
                     </div>
-                    <div class="chart-bar-item">
-                        <div class="chart-bar-fill" id="chart-B" style="height: 0%; background: linear-gradient(180deg, #f093fb 0%, #f5576c 100%);"></div>
-                        <div class="chart-bar-label">策略 B</div>
+                    <div class="chart-label">策略 A</div>
+                    <div class="chart-count" id="count-A">0 次</div>
+                </div>
+                <div class="chart-column">
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar b" id="bar-B" style="height: 4px;"></div>
                     </div>
-                    <div class="chart-bar-item">
-                        <div class="chart-bar-fill" id="chart-C" style="height: 0%; background: linear-gradient(180deg, #d4fc79 0%, #96e6a1 100%);"></div>
-                        <div class="chart-bar-label">策略 C</div>
+                    <div class="chart-label">策略 B</div>
+                    <div class="chart-count" id="count-B">0 次</div>
+                </div>
+                <div class="chart-column">
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar c" id="bar-C" style="height: 4px;"></div>
                     </div>
+                    <div class="chart-label">策略 C</div>
+                    <div class="chart-count" id="count-C">0 次</div>
                 </div>
             </div>
         </div>
@@ -535,9 +568,13 @@
             }
             
             const maxChartValue = Math.max(maxPulls, 1);
+            const chartWrapperHeight = 180;
+            
             for (const [key, strategy] of Object.entries(strategies)) {
-                const chartHeight = (strategy.pulls / maxChartValue) * 100;
-                document.getElementById(`chart-${key}`).style.height = `${chartHeight}%`;
+                const chartHeight = (strategy.pulls / maxChartValue) * chartWrapperHeight;
+                const barHeight = Math.max(chartHeight, 8);
+                document.getElementById(`bar-${key}`).style.height = `${barHeight}px`;
+                document.getElementById(`count-${key}`).textContent = `${strategy.pulls} 次`;
             }
             
             if (state.converged && !state.running) {
