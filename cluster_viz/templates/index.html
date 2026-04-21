@@ -379,7 +379,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
     <script>
-        const API_BASE = 'http://localhost:5001/api';
+        const API_BASE = '/api';
         
         const clusterColors = [
             0xff6b6b,
@@ -399,8 +399,9 @@
         let raycaster, mouse;
         let currentState = null;
         let isPlaying = false;
-        let playInterval = null;
+        let playTimeout = null;
         let currentSpeed = 1.0;
+        let abortController = null;
         
         let showTrajectories = true;
         let showCenters = true;
@@ -553,14 +554,33 @@
             }
         }
         
-        async function togglePlay() {
+        function setPlayUI(playing) {
             const btn = document.getElementById('btnPlay');
-            
+            if (playing) {
+                btn.textContent = 'Pause';
+                btn.classList.remove('btn-play');
+                btn.classList.add('btn-pause');
+                document.getElementById('statusText').textContent = 'Playing';
+            } else {
+                btn.textContent = 'Play';
+                btn.classList.remove('btn-pause');
+                btn.classList.add('btn-play');
+                document.getElementById('statusText').textContent = 'Paused';
+            }
+        }
+        
+        async function togglePlay() {
             if (isPlaying) {
                 isPlaying = false;
-                if (playInterval) {
-                    clearInterval(playInterval);
-                    playInterval = null;
+                
+                if (playTimeout) {
+                    clearTimeout(playTimeout);
+                    playTimeout = null;
+                }
+                
+                if (abortController) {
+                    abortController.abort();
+                    abortController = null;
                 }
                 
                 try {
@@ -569,10 +589,7 @@
                     console.error('Error pausing:', error);
                 }
                 
-                btn.textContent = 'Play';
-                btn.classList.remove('btn-pause');
-                btn.classList.add('btn-play');
-                document.getElementById('statusText').textContent = 'Paused';
+                setPlayUI(false);
             } else {
                 isPlaying = true;
                 
@@ -582,44 +599,48 @@
                     console.error('Error playing:', error);
                 }
                 
-                startPlayLoop();
-                
-                btn.textContent = 'Pause';
-                btn.classList.remove('btn-play');
-                btn.classList.add('btn-pause');
-                document.getElementById('statusText').textContent = 'Playing';
+                setPlayUI(true);
+                playLoop();
             }
         }
         
-        function startPlayLoop() {
-            if (playInterval) clearInterval(playInterval);
+        async function playLoop() {
+            if (!isPlaying) return;
             
             const interval = Math.max(50, 200 / currentSpeed);
-            playInterval = setInterval(async () => {
-                if (!isPlaying) {
-                    clearInterval(playInterval);
+            
+            abortController = new AbortController();
+            
+            try {
+                const response = await fetch(`${API_BASE}/step`, {
+                    method: 'POST',
+                    signal: abortController.signal
+                });
+                
+                if (!isPlaying) return;
+                
+                const data = await response.json();
+                currentState = data.state;
+                updateVisualization();
+                updateUI();
+                
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    console.log('Fetch aborted');
                     return;
                 }
-                
-                try {
-                    const response = await fetch(`${API_BASE}/step`, { method: 'POST' });
-                    const data = await response.json();
-                    currentState = data.state;
-                    updateVisualization();
-                    updateUI();
-                } catch (error) {
-                    console.error('Error in play loop:', error);
-                    isPlaying = false;
-                    clearInterval(playInterval);
-                }
-            }, interval);
+                console.error('Error in play loop:', error);
+                isPlaying = false;
+                setPlayUI(false);
+                return;
+            }
+            
+            if (isPlaying) {
+                playTimeout = setTimeout(playLoop, interval);
+            }
         }
         
         function updatePlaySpeed() {
-            if (isPlaying) {
-                startPlayLoop();
-            }
-            
             fetch(`${API_BASE}/speed`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
