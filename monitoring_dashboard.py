@@ -227,7 +227,7 @@ class DataSimulator:
             variance=20.0,
             min_value=1.0,
             max_value=500.0,
-            anomaly_probability=0.05,
+            anomaly_probability=0.15,
             anomaly_multiplier=3.0,
         ))
         
@@ -237,7 +237,7 @@ class DataSimulator:
             variance=200.0,
             min_value=100.0,
             max_value=5000.0,
-            anomaly_probability=0.03,
+            anomaly_probability=0.10,
             anomaly_multiplier=0.3,
         ))
         
@@ -247,7 +247,7 @@ class DataSimulator:
             variance=0.01,
             min_value=0.0,
             max_value=1.0,
-            anomaly_probability=0.02,
+            anomaly_probability=0.08,
             anomaly_multiplier=5.0,
         ))
 
@@ -316,26 +316,26 @@ class AnomalyDetector:
     def _initialize_default_thresholds(self):
         self.register_threshold(AnomalyThreshold(
             metric_name="latency",
-            mean_threshold=2.0,
-            variance_threshold=3.0,
-            p95_threshold=2.5,
-            min_samples=10,
+            mean_threshold=1.5,
+            variance_threshold=2.0,
+            p95_threshold=1.5,
+            min_samples=5,
         ))
         
         self.register_threshold(AnomalyThreshold(
             metric_name="qps",
-            mean_threshold=2.0,
-            variance_threshold=3.0,
-            p95_threshold=2.5,
-            min_samples=10,
+            mean_threshold=1.5,
+            variance_threshold=2.0,
+            p95_threshold=1.5,
+            min_samples=5,
         ))
         
         self.register_threshold(AnomalyThreshold(
             metric_name="error_rate",
-            mean_threshold=2.0,
-            variance_threshold=3.0,
-            p95_threshold=2.5,
-            min_samples=10,
+            mean_threshold=1.5,
+            variance_threshold=2.0,
+            p95_threshold=1.5,
+            min_samples=5,
         ))
 
     def register_threshold(self, threshold: AnomalyThreshold):
@@ -868,9 +868,11 @@ def create_app():
     is_running = False
     simulator_thread = None
     latest_anomalies: dict = {}
+    anomaly_timestamps: dict = {}
+    ANOMALY_DISPLAY_DURATION = 30  # 异常显示持续时间（秒）
 
     def run_simulator():
-        nonlocal is_running, latest_anomalies
+        nonlocal is_running, latest_anomalies, anomaly_timestamps
         
         while is_running:
             metrics = simulator.generate_all_metrics()
@@ -882,10 +884,24 @@ def create_app():
             all_stats = collector.get_all_stats()
             anomalies = detector.detect_all(metrics, all_stats)
             
-            latest_anomalies = {}
+            # 记录新的异常
             for metric_name, result in anomalies.items():
                 if result.is_anomaly:
                     latest_anomalies[metric_name] = asdict(result)
+                    anomaly_timestamps[metric_name] = timestamp
+                    print(f"[ANOMALY DETECTED] {metric_name}: {result.reason}")
+                    print(f"  Current value: {result.current_value:.2f}, Mean: {result.mean:.2f}, P95: {result.p95:.2f}")
+            
+            # 移除过期的异常
+            current_time = time.time()
+            expired_metrics = [
+                metric for metric, ts in anomaly_timestamps.items()
+                if current_time - ts > ANOMALY_DISPLAY_DURATION
+            ]
+            for metric in expired_metrics:
+                del latest_anomalies[metric]
+                del anomaly_timestamps[metric]
+                print(f"[ANOMALY EXPIRED] {metric} (displayed for {ANOMALY_DISPLAY_DURATION} seconds)")
             
             time.sleep(1)
 
