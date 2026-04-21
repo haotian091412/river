@@ -211,6 +211,8 @@ def handle_disconnect():
 def handle_create_model(data):
     global training_states, active_model_name
     
+    print(f'收到 create_model 事件: {data}')
+    
     model_name = data.get('name', 'default')
     optimizer_type = data.get('optimizer', 'sgd')
     lr = data.get('lr', 0.01)
