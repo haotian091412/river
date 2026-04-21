@@ -35,7 +35,7 @@ class DecisionBoundaryVisualizer {
         const height = container.clientHeight;
         
         this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-        this.camera.position.set(3, 2, 3);
+        this.camera.position.set(2, 1.5, 2);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
         this.renderer.setSize(width, height);
@@ -47,9 +47,11 @@ class DecisionBoundaryVisualizer {
         this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
-        this.controls.minDistance = 1;
+        this.controls.minDistance = 0.5;
         this.controls.maxDistance = 10;
-        this.controls.maxPolarAngle = Math.PI / 2.1;
+        this.controls.maxPolarAngle = Math.PI / 2.05;
+        this.controls.target.set(0.5, 0.5, 0.5);
+        this.controls.update();
 
         this.setupLighting();
         this.createAxes();
@@ -121,52 +123,104 @@ class DecisionBoundaryVisualizer {
     }
 
     createDecisionSurface(surfaceData) {
+        console.log('createDecisionSurface called');
+        console.log('surfaceData:', surfaceData ? { xLength: surfaceData.x?.length, gridSize: surfaceData.grid_size } : 'null');
+
         if (this.surfaceMesh) {
             this.scene.remove(this.surfaceMesh);
-            this.surfaceMesh.geometry.dispose();
-            this.surfaceMesh.material.dispose();
-        }
-
-        if (!surfaceData || surfaceData.x.length === 0) return;
-
-        const gridSize = surfaceData.grid_size || 30;
-        const geometry = new THREE.PlaneGeometry(2, 2, gridSize - 1, gridSize - 1);
-        
-        const positions = geometry.attributes.position.array;
-        const colors = [];
-
-        for (let i = 0; i < positions.length; i += 3) {
-            const idx = Math.floor(i / 3);
-            const z = surfaceData.z[idx] || 0.5;
-            positions[i + 1] = z;
-
-            const colorStr = surfaceData.colors[idx] || 'rgb(128, 100, 128)';
-            const rgbMatch = colorStr.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-            if (rgbMatch) {
-                colors.push(
-                    parseInt(rgbMatch[1]) / 255,
-                    parseInt(rgbMatch[2]) / 255,
-                    parseInt(rgbMatch[3]) / 255
-                );
-            } else {
-                colors.push(0.5, 0.4, 0.5);
+            if (this.surfaceMesh.children) {
+                this.surfaceMesh.children.forEach(child => {
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) {
+                        if (Array.isArray(child.material)) {
+                            child.material.forEach(m => m.dispose());
+                        } else {
+                            child.material.dispose();
+                        }
+                    }
+                });
             }
         }
 
+        if (!surfaceData || !surfaceData.x || surfaceData.x.length === 0) {
+            console.log('No surface data, returning');
+            return;
+        }
+
+        const gridSize = surfaceData.grid_size || 30;
+        const geometry = new THREE.BufferGeometry();
+        
+        const positions = [];
+        const colors = [];
+        const indices = [];
+
+        const heightScale = 1.5;
+
+        let minZ = Infinity;
+        let maxZ = -Infinity;
+        for (let i = 0; i < surfaceData.z.length; i++) {
+            const z = surfaceData.z[i] || 0.5;
+            minZ = Math.min(minZ, z);
+            maxZ = Math.max(maxZ, z);
+        }
+        console.log('Z range:', minZ, 'to', maxZ);
+
+        for (let i = 0; i < gridSize; i++) {
+            for (let j = 0; j < gridSize; j++) {
+                const idx = i * gridSize + j;
+                const x = surfaceData.x[idx];
+                const y = surfaceData.y[idx];
+                const zVal = surfaceData.z[idx] || 0.5;
+                
+                const normalizedZ = (zVal - 0.5) * heightScale + 0.5;
+
+                positions.push(x, normalizedZ, y);
+
+                const colorStr = surfaceData.colors[idx] || 'rgb(128, 100, 128)';
+                const rgbMatch = colorStr.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+                if (rgbMatch) {
+                    colors.push(
+                        parseInt(rgbMatch[1]) / 255,
+                        parseInt(rgbMatch[2]) / 255,
+                        parseInt(rgbMatch[3]) / 255
+                    );
+                } else {
+                    colors.push(0.5, 0.4, 0.5);
+                }
+            }
+        }
+
+        for (let i = 0; i < gridSize - 1; i++) {
+            for (let j = 0; j < gridSize - 1; j++) {
+                const a = i * gridSize + j;
+                const b = i * gridSize + j + 1;
+                const c = (i + 1) * gridSize + j;
+                const d = (i + 1) * gridSize + j + 1;
+
+                indices.push(a, b, c);
+                indices.push(b, d, c);
+            }
+        }
+
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
         geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geometry.setIndex(indices);
         geometry.computeVertexNormals();
 
-        const material = new THREE.MeshPhongMaterial({
+        console.log('Geometry created, vertices:', positions.length / 3, 'faces:', indices.length / 3);
+
+        const surfaceMaterial = new THREE.MeshStandardMaterial({
             vertexColors: true,
             side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.85,
-            shininess: 50,
-            specular: 0x333333
+            transparent: false,
+            opacity: 1.0,
+            roughness: 0.3,
+            metalness: 0.1,
+            flatShading: false
         });
 
         const wireframeMaterial = new THREE.MeshBasicMaterial({
-            color: 0x444444,
+            color: 0xaaaaaa,
             wireframe: true,
             transparent: true,
             opacity: 0.3
@@ -174,21 +228,27 @@ class DecisionBoundaryVisualizer {
 
         this.surfaceMesh = new THREE.Group();
         
-        const surface = new THREE.Mesh(geometry, material);
-        surface.rotation.x = -Math.PI / 2;
-        surface.position.x = 0.5;
-        surface.position.z = 0.5;
+        const surface = new THREE.Mesh(geometry, surfaceMaterial);
         surface.castShadow = true;
         surface.receiveShadow = true;
         this.surfaceMesh.add(surface);
 
         const wireframe = new THREE.Mesh(geometry, wireframeMaterial);
-        wireframe.rotation.x = -Math.PI / 2;
-        wireframe.position.x = 0.5;
-        wireframe.position.z = 0.5;
         this.surfaceMesh.add(wireframe);
 
+        const boxGeometry = new THREE.BoxGeometry(2.2, 0.05, 2.2);
+        const boxMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0x00d4ff, 
+            wireframe: true,
+            transparent: true,
+            opacity: 0.5
+        });
+        const box = new THREE.Mesh(boxGeometry, boxMaterial);
+        box.position.set(0.5, -0.05, 0.5);
+        this.surfaceMesh.add(box);
+
         this.scene.add(this.surfaceMesh);
+        console.log('Surface mesh added to scene');
     }
 
     addSamplePoint(sample) {
@@ -302,11 +362,13 @@ class DecisionBoundaryVisualizer {
 
         this.ws.onmessage = (event) => {
             const message = JSON.parse(event.data);
+            console.log('Received message:', message.type);
             this.handleMessage(message);
         };
     }
 
     handleMessage(message) {
+        console.log('handleMessage:', message.type);
         switch (message.type) {
             case 'initial_state':
                 this.createDecisionSurface(message.surface);

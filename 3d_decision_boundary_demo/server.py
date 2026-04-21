@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -13,15 +15,8 @@ from fastapi.staticfiles import StaticFiles
 from river import linear_model, metrics, naive_bayes, neighbors, preprocessing
 from river.datasets import synth
 
-app = FastAPI()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
 
 MODELS = {
     "logistic_regression": {
@@ -74,6 +69,18 @@ class DecisionBoundaryDemo:
         )
         self.dataset_iter = iter(self.dataset)
 
+        for _ in range(50):
+            try:
+                x, y = next(self.dataset_iter)
+                self.model.learn_one(x, y)
+            except StopIteration:
+                break
+
+        self.dataset = synth.RandomRBF(
+            seed_model=42, seed_sample=42, n_classes=2, n_features=2, n_centroids=10
+        )
+        self.dataset_iter = iter(self.dataset)
+
     def get_decision_surface(self) -> dict[str, Any]:
         if self.model is None:
             return {"x": [], "y": [], "z": [], "colors": []}
@@ -93,12 +100,20 @@ class DecisionBoundaryDemo:
                 y_val = yy[i, j]
                 features = {0: x_val, 1: y_val}
 
-                if hasattr(self.model, "predict_proba_one"):
-                    proba = self.model.predict_proba_one(features)
-                    prob_pos = proba.get(True, 0.5) if isinstance(proba, dict) else 0.5
-                else:
+                try:
                     pred = self.model.predict_one(features)
-                    prob_pos = 1.0 if pred else 0.0
+                    prob_pos = 0.5
+
+                    if hasattr(self.model, "predict_proba_one"):
+                        proba = self.model.predict_proba_one(features)
+                        if isinstance(proba, dict):
+                            prob_pos = proba.get(True, 0.5)
+                        elif hasattr(proba, '__getitem__'):
+                            prob_pos = proba[True] if True in proba else 0.5
+                    elif pred is not None:
+                        prob_pos = 1.0 if pred else 0.0
+                except Exception:
+                    prob_pos = 0.5
 
                 z.append(prob_pos)
 
@@ -114,7 +129,7 @@ class DecisionBoundaryDemo:
             "grid_size": self.grid_resolution,
         }
 
-    def process_next_sample(self) -> dict[str, Any]:
+    def process_next_sample(self) -> dict[str, Any] | None:
         if self.model is None or self.dataset_iter is None:
             return None
 
@@ -126,7 +141,10 @@ class DecisionBoundaryDemo:
         y_pred = self.model.predict_one(x)
         proba = None
         if hasattr(self.model, "predict_proba_one"):
-            proba = self.model.predict_proba_one(x)
+            try:
+                proba = self.model.predict_proba_one(x)
+            except Exception:
+                pass
 
         self.model.learn_one(x, y_true)
 
@@ -138,10 +156,19 @@ class DecisionBoundaryDemo:
 
         is_correct = y_pred == y_true if y_pred is not None else False
 
+        prob_z = 0.5
+        if proba is not None:
+            if isinstance(proba, dict):
+                prob_z = proba.get(True, 0.5)
+            elif hasattr(proba, '__getitem__'):
+                prob_z = proba[True] if True in proba else 0.5
+        elif y_pred is not None:
+            prob_z = 1.0 if y_pred else 0.0
+
         return {
             "x": x[0],
             "y": x[1],
-            "z": proba.get(True, 0.5) if proba else (1.0 if y_pred else 0.0),
+            "z": prob_z,
             "true_label": y_true,
             "predicted_label": y_pred,
             "is_correct": is_correct,
@@ -167,38 +194,63 @@ class ConnectionManager:
         self.active_connections.append(websocket)
 
     def disconnect(self, websocket: WebSocket):
-        self.active_connections.remove(websocket)
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
 
     async def broadcast(self, message: dict):
-        for connection in self.active_connections:
+        for connection in self.active_connections[:]:
             try:
                 await connection.send_text(json.dumps(message))
             except Exception:
-                pass
+                self.disconnect(connection)
 
 
 manager = ConnectionManager()
-streaming_task = None
+streaming_task: asyncio.Task | None = None
 
 
 async def stream_samples():
+    print("stream_samples task started")
     while True:
-        if demo.is_running and demo.model is not None:
-            sample = demo.process_next_sample()
-            if sample:
-                await manager.broadcast({"type": "sample", "sample": sample})
+        try:
+            if demo.is_running and demo.model is not None:
+                print(f"Processing sample, is_running={demo.is_running}")
+                sample = demo.process_next_sample()
+                if sample:
+                    print(f"Sample {sample['sample_count']} processed, is_correct={sample['is_correct']}")
+                    await manager.broadcast({"type": "sample", "sample": sample})
 
-                if demo.sample_count % 10 == 0:
-                    surface = demo.get_decision_surface()
-                    await manager.broadcast({"type": "decision_surface", "surface": surface})
+                    if demo.sample_count % 10 == 0:
+                        print(f"Generating decision surface at sample {demo.sample_count}")
+                        surface = demo.get_decision_surface()
+                        await manager.broadcast({"type": "decision_surface", "surface": surface})
 
-        await asyncio.sleep(demo.speed)
+            await asyncio.sleep(demo.speed)
+        except Exception as e:
+            print(f"Error in stream_samples: {e}")
+            import traceback
+            traceback.print_exc()
+            await asyncio.sleep(0.1)
 
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global streaming_task
     streaming_task = asyncio.create_task(stream_samples())
+    yield
+    if streaming_task:
+        streaming_task.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.websocket("/ws")
@@ -227,10 +279,12 @@ async def websocket_endpoint(websocket: WebSocket):
         while True:
             data = await websocket.receive_text()
             message = json.loads(data)
+            print(f"Received message: {message['type']}")
 
             if message["type"] == "start":
                 demo.is_running = True
                 demo.speed = message.get("speed", 0.1)
+                print(f"Starting stream, is_running={demo.is_running}, speed={demo.speed}")
                 await manager.broadcast({"type": "status", "is_running": True})
 
             elif message["type"] == "stop":
@@ -272,10 +326,10 @@ async def websocket_endpoint(websocket: WebSocket):
 
 @app.get("/")
 async def root():
-    return FileResponse("3d_decision_boundary_demo/static/index.html")
+    return FileResponse(STATIC_DIR / "index.html")
 
 
-app.mount("/static", StaticFiles(directory="3d_decision_boundary_demo/static"), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 if __name__ == "__main__":
     import uvicorn
