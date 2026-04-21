@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>River 监控 Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .metric-card {
+            transition: all 0.3s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .anomaly {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">River 监控 Dashboard</h1>
+                    <p class="text-gray-600 mt-2">实时监控数据流指标</p>
+                </div>
+                <div class="flex gap-3">
+                    <button id="startBtn" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        开始模拟
+                    </button>
+                    <button id="stopBtn" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-medium transition-colors opacity-50 cursor-not-allowed" disabled>
+                        停止模拟
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="mb-6">
+            <div id="statusMessage" class="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg">
+                状态: 等待开始模拟...
+            </div>
+        </div>
+
+        <!-- Anomaly Alerts -->
+        <div id="anomalyAlerts" class="mb-6 hidden">
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                <h3 class="text-red-800 font-semibold mb-2">⚠️ 异常检测</h3>
+                <div id="anomalyDetails" class="text-red-700 text-sm"></div>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Latency Card -->
+            <div id="latencyCard" class="metric-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700">延迟 (Latency)</h3>
+                        <p class="text-sm text-gray-500">响应时间</p>
+                    </div>
+                    <div class="bg-blue-100 text-blue-600 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">当前值</span>
+                        <span id="latencyCurrent" class="text-xl font-bold text-gray-800">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Rolling Mean</span>
+                        <span id="latencyMean" class="text-lg font-medium text-blue-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Variance</span>
+                        <span id="latencyVariance" class="text-lg font-medium text-purple-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">P95</span>
+                        <span id="latencyP95" class="text-lg font-medium text-green-600">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QPS Card -->
+            <div id="qpsCard" class="metric-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700">QPS</h3>
+                        <p class="text-sm text-gray-500">每秒查询率</p>
+                    </div>
+                    <div class="bg-green-100 text-green-600 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">当前值</span>
+                        <span id="qpsCurrent" class="text-xl font-bold text-gray-800">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Rolling Mean</span>
+                        <span id="qpsMean" class="text-lg font-medium text-blue-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Variance</span>
+                        <span id="qpsVariance" class="text-lg font-medium text-purple-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">P95</span>
+                        <span id="qpsP95" class="text-lg font-medium text-green-600">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Rate Card -->
+            <div id="errorRateCard" class="metric-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700">错误率 (Error Rate)</h3>
+                        <p class="text-sm text-gray-500">请求失败率</p>
+                    </div>
+                    <div class="bg-red-100 text-red-600 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">当前值</span>
+                        <span id="errorRateCurrent" class="text-xl font-bold text-gray-800">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Rolling Mean</span>
+                        <span id="errorRateMean" class="text-lg font-medium text-blue-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">Variance</span>
+                        <span id="errorRateVariance" class="text-lg font-medium text-purple-600">-</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-500 text-sm">P95</span>
+                        <span id="errorRateP95" class="text-lg font-medium text-green-600">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Latency Chart -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">延迟趋势图</h3>
+                <div class="chart-container">
+                    <canvas id="latencyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- QPS Chart -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">QPS 趋势图</h3>
+                <div class="chart-container">
+                    <canvas id="qpsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Error Rate Chart -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">错误率趋势图</h3>
+                <div class="chart-container">
+                    <canvas id="errorRateChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Comparison Chart -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">标准化指标对比</h3>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isRunning = false;
+        let updateInterval = null;
+        
+        const maxDataPoints = 50;
+        
+        const latencyData = {
+            current: [],
+            mean: [],
+            p95: [],
+            labels: []
+        };
+        
+        const qpsData = {
+            current: [],
+            mean: [],
+            p95: [],
+            labels: []
+        };
+        
+        const errorRateData = {
+            current: [],
+            mean: [],
+            p95: [],
+            labels: []
+        };
+
+        const chartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: '时间'
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: '值'
+                    }
+                }
+            }
+        };
+
+        const latencyChart = new Chart(document.getElementById('latencyChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: '当前值',
+                        data: [],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'Rolling Mean',
+                        data: [],
+                        borderColor: 'rgb(16, 185, 129)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'P95',
+                        data: [],
+                        borderColor: 'rgb(249, 115, 22)',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }
+                ]
+            },
+            options: chartOptions
+        });
+
+        const qpsChart = new Chart(document.getElementById('qpsChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: '当前值',
+                        data: [],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'Rolling Mean',
+                        data: [],
+                        borderColor: 'rgb(16, 185, 129)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'P95',
+                        data: [],
+                        borderColor: 'rgb(249, 115, 22)',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }
+                ]
+            },
+            options: chartOptions
+        });
+
+        const errorRateChart = new Chart(document.getElementById('errorRateChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: '当前值',
+                        data: [],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'Rolling Mean',
+                        data: [],
+                        borderColor: 'rgb(16, 185, 129)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'P95',
+                        data: [],
+                        borderColor: 'rgb(249, 115, 22)',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }
+                ]
+            },
+            options: chartOptions
+        });
+
+        const comparisonChart = new Chart(document.getElementById('comparisonChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: '延迟 (标准化)',
+                        data: [],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'QPS (标准化)',
+                        data: [],
+                        borderColor: 'rgb(16, 185, 129)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: '错误率 (标准化)',
+                        data: [],
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                ...chartOptions,
+                scales: {
+                    ...chartOptions.scales,
+                    y: {
+                        ...chartOptions.scales.y,
+                        title: {
+                            ...chartOptions.scales.y.title,
+                            text: '标准化值 (Z-score)'
+                        }
+                    }
+                }
+            }
+        });
+
+        let latencyMin = Infinity, latencyMax = -Infinity;
+        let qpsMin = Infinity, qpsMax = -Infinity;
+        let errorRateMin = Infinity, errorRateMax = -Infinity;
+
+        function normalize(value, min, max) {
+            if (max === min) return 0;
+            return (value - min) / (max - min);
+        }
+
+        function formatNumber(value, metric) {
+            if (value === null || value === undefined) return '-';
+            
+            if (metric === 'errorRate') {
+                return (value * 100).toFixed(2) + '%';
+            } else if (metric === 'qps') {
+                return value.toFixed(0);
+            } else {
+                return value.toFixed(2);
+            }
+        }
+
+        function updateMetricCard(metric, stats) {
+            const current = stats.mean !== undefined ? stats.mean : '-';
+            
+            document.getElementById(`${metric}Current`).textContent = formatNumber(current, metric);
+            document.getElementById(`${metric}Mean`).textContent = formatNumber(stats.mean, metric);
+            document.getElementById(`${metric}Variance`).textContent = formatNumber(stats.variance, metric);
+            document.getElementById(`${metric}P95`).textContent = formatNumber(stats.p95, metric);
+        }
+
+        function updateCharts(history, anomalies) {
+            const now = new Date();
+            const timeLabel = now.toLocaleTimeString();
+
+            const latencyHistory = history.latency || [];
+            const qpsHistory = history.qps || [];
+            const errorRateHistory = history.error_rate || [];
+
+            if (latencyHistory.length > 0) {
+                const latestLatency = latencyHistory[latencyHistory.length - 1];
+                latencyData.current.push(latestLatency.value);
+                latencyData.mean.push(latestLatency.mean);
+                latencyData.p95.push(latestLatency.p95);
+                latencyData.labels.push(timeLabel);
+
+                if (latestLatency.value < latencyMin) latencyMin = latestLatency.value;
+                if (latestLatency.value > latencyMax) latencyMax = latestLatency.value;
+
+                if (latencyData.current.length > maxDataPoints) {
+                    latencyData.current.shift();
+                    latencyData.mean.shift();
+                    latencyData.p95.shift();
+                    latencyData.labels.shift();
+                }
+
+                latencyChart.data.labels = latencyData.labels;
+                latencyChart.data.datasets[0].data = latencyData.current;
+                latencyChart.data.datasets[1].data = latencyData.mean;
+                latencyChart.data.datasets[2].data = latencyData.p95;
+                latencyChart.update('none');
+            }
+
+            if (qpsHistory.length > 0) {
+                const latestQps = qpsHistory[qpsHistory.length - 1];
+                qpsData.current.push(latestQps.value);
+                qpsData.mean.push(latestQps.mean);
+                qpsData.p95.push(latestQps.p95);
+                qpsData.labels.push(timeLabel);
+
+                if (latestQps.value < qpsMin) qpsMin = latestQps.value;
+                if (latestQps.value > qpsMax) qpsMax = latestQps.value;
+
+                if (qpsData.current.length > maxDataPoints) {
+                    qpsData.current.shift();
+                    qpsData.mean.shift();
+                    qpsData.p95.shift();
+                    qpsData.labels.shift();
+                }
+
+                qpsChart.data.labels = qpsData.labels;
+                qpsChart.data.datasets[0].data = qpsData.current;
+                qpsChart.data.datasets[1].data = qpsData.mean;
+                qpsChart.data.datasets[2].data = qpsData.p95;
+                qpsChart.update('none');
+            }
+
+            if (errorRateHistory.length > 0) {
+                const latestErrorRate = errorRateHistory[errorRateHistory.length - 1];
+                errorRateData.current.push(latestErrorRate.value);
+                errorRateData.mean.push(latestErrorRate.mean);
+                errorRateData.p95.push(latestErrorRate.p95);
+                errorRateData.labels.push(timeLabel);
+
+                if (latestErrorRate.value < errorRateMin) errorRateMin = latestErrorRate.value;
+                if (latestErrorRate.value > errorRateMax) errorRateMax = latestErrorRate.value;
+
+                if (errorRateData.current.length > maxDataPoints) {
+                    errorRateData.current.shift();
+                    errorRateData.mean.shift();
+                    errorRateData.p95.shift();
+                    errorRateData.labels.shift();
+                }
+
+                errorRateChart.data.labels = errorRateData.labels;
+                errorRateChart.data.datasets[0].data = errorRateData.current;
+                errorRateChart.data.datasets[1].data = errorRateData.mean;
+                errorRateChart.data.datasets[2].data = errorRateData.p95;
+                errorRateChart.update('none');
+            }
+
+            const comparisonLabels = [];
+            const normalizedLatency = [];
+            const normalizedQps = [];
+            const normalizedErrorRate = [];
+
+            for (let i = 0; i < latencyData.current.length; i++) {
+                comparisonLabels.push(latencyData.labels[i]);
+                normalizedLatency.push(normalize(latencyData.current[i], latencyMin, latencyMax));
+                normalizedQps.push(normalize(qpsData.current[i] || 0, qpsMin, qpsMax));
+                normalizedErrorRate.push(normalize(errorRateData.current[i] || 0, errorRateMin, errorRateMax));
+            }
+
+            comparisonChart.data.labels = comparisonLabels;
+            comparisonChart.data.datasets[0].data = normalizedLatency;
+            comparisonChart.data.datasets[1].data = normalizedQps;
+            comparisonChart.data.datasets[2].data = normalizedErrorRate;
+            comparisonChart.update('none');
+
+            updateAnomalyHighlight(anomalies);
+        }
+
+        function updateAnomalyHighlight(anomalies) {
+            const anomalyAlerts = document.getElementById('anomalyAlerts');
+            const anomalyDetails = document.getElementById('anomalyDetails');
+            
+            const cards = {
+                'latency': document.getElementById('latencyCard'),
+                'qps': document.getElementById('qpsCard'),
+                'error_rate': document.getElementById('errorRateCard')
+            };
+
+            Object.values(cards).forEach(card => {
+                card.classList.remove('border-2', 'border-red-500', 'anomaly');
+            });
+
+            if (Object.keys(anomalies).length > 0) {
+                anomalyAlerts.classList.remove('hidden');
+                
+                let detailsHtml = '';
+                for (const [metric, result] of Object.entries(anomalies)) {
+                    detailsHtml += `<div class="mb-2"><strong>${metric}:</strong> ${result.reason}</div>`;
+                    
+                    const card = cards[metric];
+                    if (card) {
+                        card.classList.add('border-2', 'border-red-500', 'anomaly');
+                    }
+                }
+                anomalyDetails.innerHTML = detailsHtml;
+            } else {
+                anomalyAlerts.classList.add('hidden');
+            }
+        }
+
+        async function fetchStats() {
+            try {
+                const [statsResponse, historyResponse] = await Promise.all([
+                    fetch('/api/stats'),
+                    fetch('/api/history?limit=1')
+                ]);
+
+                const statsData = await statsResponse.json();
+                const historyData = await historyResponse.json();
+
+                if (statsData.stats.latency) {
+                    updateMetricCard('latency', statsData.stats.latency);
+                }
+                if (statsData.stats.qps) {
+                    updateMetricCard('qps', statsData.stats.qps);
+                }
+                if (statsData.stats.error_rate) {
+                    updateMetricCard('errorRate', statsData.stats.error_rate);
+                }
+
+                updateCharts(historyData.history, statsData.anomalies);
+
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+
+        async function startSimulation() {
+            try {
+                const response = await fetch('/api/start');
+                const data = await response.json();
+                
+                if (data.status === 'started' || data.status === 'already_running') {
+                    isRunning = true;
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('startBtn').classList.add('opacity-50', 'cursor-not-allowed');
+                    document.getElementById('stopBtn').disabled = false;
+                    document.getElementById('stopBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+                    
+                    document.getElementById('statusMessage').className = 'bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg';
+                    document.getElementById('statusMessage').textContent = '状态: 模拟正在运行中...';
+                    
+                    updateInterval = setInterval(fetchStats, 1000);
+                }
+            } catch (error) {
+                console.error('Error starting simulation:', error);
+            }
+        }
+
+        async function stopSimulation() {
+            try {
+                const response = await fetch('/api/stop');
+                const data = await response.json();
+                
+                if (data.status === 'stopped' || data.status === 'already_stopped') {
+                    isRunning = false;
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('startBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+                    document.getElementById('stopBtn').disabled = true;
+                    document.getElementById('stopBtn').classList.add('opacity-50', 'cursor-not-allowed');
+                    
+                    document.getElementById('statusMessage').className = 'bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-lg';
+                    document.getElementById('statusMessage').textContent = '状态: 模拟已停止';
+                    
+                    if (updateInterval) {
+                        clearInterval(updateInterval);
+                        updateInterval = null;
+                    }
+                }
+            } catch (error) {
+                console.error('Error stopping simulation:', error);
+            }
+        }
+
+        document.getElementById('startBtn').addEventListener('click', startSimulation);
+        document.getElementById('stopBtn').addEventListener('click', stopSimulation);
+    </script>
+</body>
+</html>
