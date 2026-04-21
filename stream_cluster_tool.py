@@ -2,6 +2,7 @@
 """流式聚类命令行工具 - 数据一条一条进来自动分群"""
 
 import argparse
+import collections
 import csv
 import sys
 import os
@@ -29,6 +30,9 @@ def parse_args():
 
   # 使用 DenStream 聚类
   python stream_cluster_tool.py --input data.csv --model denstream --features "feature1,feature2"
+
+  # 开启详细模式，输出每个样本的 cluster 标签
+  python stream_cluster_tool.py --input data.csv --model kmeans --features "x,y" --verbose
         """,
     )
 
@@ -89,6 +93,20 @@ def parse_args():
         help="DenStream 的初始化样本数（仅对 denstream 有效，默认: 1000）",
     )
 
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        default=False,
+        help="详细模式：输出每个样本的 cluster 标签（默认: 关闭）",
+    )
+
+    parser.add_argument(
+        "--progress-interval",
+        type=int,
+        default=1000,
+        help="进度显示间隔（每处理多少个样本显示一次进度，默认: 1000）",
+    )
+
     return parser.parse_args()
 
 
@@ -141,6 +159,30 @@ def stream_csv(file_path, feature_columns):
             f.close()
 
 
+def format_cluster_summary(cluster_counts, sample_count):
+    """格式化 cluster 分布摘要"""
+    lines = []
+    lines.append("=" * 50)
+    lines.append("Cluster 分布摘要")
+    lines.append("=" * 50)
+    lines.append(f"总样本数: {sample_count}")
+    lines.append(f"发现的 Cluster 数量: {len(cluster_counts)}")
+    lines.append("-" * 50)
+
+    if cluster_counts:
+        sorted_clusters = sorted(cluster_counts.items(), key=lambda x: x[0])
+        for cluster_id, count in sorted_clusters:
+            percentage = (count / sample_count) * 100 if sample_count > 0 else 0
+            bar_length = int(percentage / 2)
+            bar = "█" * bar_length + "░" * (50 - bar_length)
+            lines.append(f"Cluster {cluster_id:3d}: {count:8d} 样本 ({percentage:5.1f}%) {bar}")
+    else:
+        lines.append("  暂无 Cluster 数据")
+
+    lines.append("=" * 50)
+    return "\n".join(lines)
+
+
 def main():
     """主函数"""
     args = parse_args()
@@ -151,11 +193,18 @@ def main():
         sys.exit(1)
 
     model = create_model(args)
+    cluster_counts = collections.defaultdict(int)
 
+    print("=" * 50, file=sys.stderr)
+    print("流式聚类工具", file=sys.stderr)
+    print("=" * 50, file=sys.stderr)
     print(f"模型: {args.model}", file=sys.stderr)
     print(f"特征列: {', '.join(feature_columns)}", file=sys.stderr)
+    if args.model == "kmeans":
+        print(f"聚类数量: {args.n_clusters}", file=sys.stderr)
+    print(f"详细模式: {'开启' if args.verbose else '关闭'}", file=sys.stderr)
+    print("-" * 50, file=sys.stderr)
     print("开始流式聚类处理...", file=sys.stderr)
-    print("-" * 40, file=sys.stderr)
 
     sample_count = 0
 
@@ -164,19 +213,28 @@ def main():
             sample_count += 1
 
             cluster_label = model.predict_one(features)
-            print(cluster_label)
+
+            if args.verbose:
+                print(cluster_label)
+
+            cluster_counts[cluster_label] += 1
 
             model.learn_one(features)
 
+            if sample_count % args.progress_interval == 0:
+                print(f"  已处理 {sample_count} 个样本...", file=sys.stderr)
+
     except KeyboardInterrupt:
         print(f"\n处理中断，已处理 {sample_count} 个样本", file=sys.stderr)
+        if cluster_counts:
+            print(format_cluster_summary(cluster_counts, sample_count), file=sys.stderr)
         sys.exit(0)
     except Exception as e:
         print(f"错误: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print("-" * 40, file=sys.stderr)
-    print(f"处理完成，共处理 {sample_count} 个样本", file=sys.stderr)
+    print(f"\n处理完成！", file=sys.stderr)
+    print(format_cluster_summary(cluster_counts, sample_count), file=sys.stderr)
 
 
 if __name__ == "__main__":
