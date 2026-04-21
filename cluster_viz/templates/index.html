@@ -402,6 +402,8 @@
         let playTimeout = null;
         let currentSpeed = 1.0;
         let abortController = null;
+        let isProcessingRequest = false;
+        let isToggleInProgress = false;
         
         let showTrajectories = true;
         let showCenters = true;
@@ -527,6 +529,11 @@
         }
         
         async function step() {
+            if (isPlaying) {
+                console.log('Please pause before stepping manually');
+                return;
+            }
+            
             try {
                 const response = await fetch(`${API_BASE}/step`, { method: 'POST' });
                 const data = await response.json();
@@ -539,6 +546,11 @@
         }
         
         async function batchProcess(n) {
+            if (isPlaying) {
+                console.log('Please pause before batch processing');
+                return;
+            }
+            
             try {
                 const response = await fetch(`${API_BASE}/batch`, {
                     method: 'POST',
@@ -570,37 +582,40 @@
         }
         
         async function togglePlay() {
-            if (isPlaying) {
-                isPlaying = false;
-                
-                if (playTimeout) {
-                    clearTimeout(playTimeout);
-                    playTimeout = null;
+            if (isToggleInProgress) return;
+            
+            isToggleInProgress = true;
+            
+            try {
+                if (isPlaying) {
+                    isPlaying = false;
+                    
+                    if (playTimeout) {
+                        clearTimeout(playTimeout);
+                        playTimeout = null;
+                    }
+                    
+                    try {
+                        await fetch(`${API_BASE}/pause`, { method: 'POST' });
+                    } catch (error) {
+                        console.error('Error pausing:', error);
+                    }
+                    
+                    setPlayUI(false);
+                } else {
+                    isPlaying = true;
+                    
+                    try {
+                        await fetch(`${API_BASE}/play`, { method: 'POST' });
+                    } catch (error) {
+                        console.error('Error playing:', error);
+                    }
+                    
+                    setPlayUI(true);
+                    playLoop();
                 }
-                
-                if (abortController) {
-                    abortController.abort();
-                    abortController = null;
-                }
-                
-                try {
-                    await fetch(`${API_BASE}/pause`, { method: 'POST' });
-                } catch (error) {
-                    console.error('Error pausing:', error);
-                }
-                
-                setPlayUI(false);
-            } else {
-                isPlaying = true;
-                
-                try {
-                    await fetch(`${API_BASE}/play`, { method: 'POST' });
-                } catch (error) {
-                    console.error('Error playing:', error);
-                }
-                
-                setPlayUI(true);
-                playLoop();
+            } finally {
+                isToggleInProgress = false;
             }
         }
         
@@ -609,13 +624,8 @@
             
             const interval = Math.max(50, 200 / currentSpeed);
             
-            abortController = new AbortController();
-            
             try {
-                const response = await fetch(`${API_BASE}/step`, {
-                    method: 'POST',
-                    signal: abortController.signal
-                });
+                const response = await fetch(`${API_BASE}/step`, { method: 'POST' });
                 
                 if (!isPlaying) return;
                 
@@ -625,13 +635,11 @@
                 updateUI();
                 
             } catch (error) {
-                if (error.name === 'AbortError') {
-                    console.log('Fetch aborted');
-                    return;
-                }
                 console.error('Error in play loop:', error);
-                isPlaying = false;
-                setPlayUI(false);
+                if (isPlaying) {
+                    isPlaying = false;
+                    setPlayUI(false);
+                }
                 return;
             }
             
