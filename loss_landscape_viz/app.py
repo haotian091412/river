@@ -93,25 +93,29 @@ def compute_loss_around_point(model, scaler, x, y_true, center_weights, grid_siz
     W1, W2 = np.meshgrid(w1_grid, w2_grid)
     loss_surface = np.zeros_like(W1)
     
-    original_weights = dict(model.weights)
-    original_intercept = model.intercept
-    
     x_scaled = scaler.transform_one(x)
+    
+    intercept = weights.get('_intercept', 0.0)
     
     for i in range(grid_size):
         for j in range(grid_size):
-            model.weights[w1_key] = W1[i, j]
-            model.weights[w2_key] = W2[i, j]
+            raw_pred = intercept
             
-            if '_intercept' in weights:
-                model.intercept = weights['_intercept']
+            for key, val in weights.items():
+                if key == '_intercept':
+                    continue
+                if key == w1_key:
+                    weight_val = W1[i, j]
+                elif key == w2_key:
+                    weight_val = W2[i, j]
+                else:
+                    weight_val = val
+                
+                if key in x_scaled:
+                    raw_pred += weight_val * x_scaled[key]
             
-            y_pred = model._raw_dot_one(x_scaled)
-            loss = model.loss(y_true, y_pred)
+            loss = model.loss(y_true, raw_pred)
             loss_surface[i, j] = loss
-    
-    model.weights = original_weights
-    model.intercept = original_intercept
     
     print(f"[DEBUG] Loss surface computed, min={loss_surface.min():.4f}, max={loss_surface.max():.4f}")
     return W1.tolist(), W2.tolist(), loss_surface.tolist()
@@ -146,10 +150,11 @@ def training_loop(model_name: str):
                 break
             
             try:
-                x_scaled = state.scaler.learn_one(x).transform_one(x)
+                state.scaler.learn_one(x)
+                x_scaled = state.scaler.transform_one(x)
                 
-                y_pred = state.model.predict_proba_one(x_scaled)
-                state.metric.update(y_true, y_pred)
+                y_pred_label = state.model.predict_one(x_scaled)
+                state.metric.update(y_true, y_pred_label)
                 
                 current_weights = get_model_weights(state.model)
                 raw_pred = state.model._raw_dot_one(x_scaled)
@@ -479,11 +484,11 @@ if __name__ == '__main__':
     print("=" * 50)
     print("Loss Landscape 3D Visualization Server")
     print("=" * 50)
-    print(f"Starting server on http://localhost:5002")
+    print(f"Starting server on http://localhost:5003")
     print(f"API Test endpoints:")
     print(f"  GET  /api/health          - Health check")
     print(f"  POST /api/test_create     - Test creating a model")
     print(f"  POST /api/test_start/<name> - Test starting training")
     print("=" * 50)
     
-    socketio.run(app, debug=False, host='0.0.0.0', port=5002, allow_unsafe_werkzeug=True)
+    socketio.run(app, debug=False, host='0.0.0.0', port=5003, allow_unsafe_werkzeug=True)
