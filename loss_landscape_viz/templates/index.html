@@ -35,56 +35,56 @@
         }
         
         #sidebar {
-            width: 350px;
+            width: 360px;
             background: rgba(22, 33, 62, 0.95);
-            padding: 20px;
+            padding: 15px;
             overflow-y: auto;
             border-left: 1px solid #e94560;
         }
         
         h1, h2, h3 {
             color: #e94560;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         
         h1 {
-            font-size: 1.5em;
+            font-size: 1.4em;
             text-align: center;
             padding-bottom: 10px;
             border-bottom: 2px solid #e94560;
         }
         
         h2 {
-            font-size: 1.2em;
-            margin-top: 20px;
+            font-size: 1.1em;
+            margin-top: 15px;
         }
         
         .panel {
             background: rgba(15, 52, 96, 0.5);
             border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 15px;
+            padding: 12px;
+            margin-bottom: 12px;
         }
         
         .form-group {
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         
         label {
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
             color: #aaa;
-            font-size: 0.9em;
+            font-size: 0.85em;
         }
         
         input, select {
             width: 100%;
-            padding: 8px 12px;
+            padding: 7px 10px;
             background: rgba(26, 26, 46, 0.8);
             border: 1px solid #533483;
             border-radius: 4px;
             color: #eee;
-            font-size: 0.9em;
+            font-size: 0.85em;
         }
         
         input:focus, select:focus {
@@ -93,11 +93,11 @@
         }
         
         button {
-            padding: 10px 20px;
+            padding: 8px 16px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 0.95em;
+            font-size: 0.85em;
             font-weight: 600;
             transition: all 0.3s ease;
             margin-right: 5px;
@@ -109,9 +109,9 @@
             color: white;
         }
         
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(233, 69, 96, 0.4);
         }
         
         .btn-secondary {
@@ -119,7 +119,7 @@
             color: white;
         }
         
-        .btn-secondary:hover {
+        .btn-secondary:hover:not(:disabled) {
             background: rgba(83, 52, 131, 0.9);
         }
         
@@ -138,23 +138,22 @@
             color: white;
         }
         
-        .btn:disabled {
-            opacity: 0.5;
+        button:disabled {
+            opacity: 0.4;
             cursor: not-allowed;
-            transform: none !important;
         }
         
         .model-list {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
         }
         
         .model-tag {
-            padding: 6px 12px;
+            padding: 5px 10px;
             background: rgba(83, 52, 131, 0.5);
-            border-radius: 20px;
-            font-size: 0.85em;
+            border-radius: 15px;
+            font-size: 0.8em;
             cursor: pointer;
             transition: all 0.2s ease;
             border: 2px solid transparent;
@@ -165,43 +164,43 @@
             border-color: #e94560;
         }
         
-        .model-tag:hover {
+        .model-tag:hover:not(.active) {
             background: rgba(233, 69, 96, 0.2);
         }
         
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 8px;
         }
         
         .stat-item {
             background: rgba(26, 26, 46, 0.6);
-            padding: 10px;
+            padding: 8px;
             border-radius: 4px;
             text-align: center;
         }
         
         .stat-label {
-            font-size: 0.75em;
+            font-size: 0.7em;
             color: #aaa;
             text-transform: uppercase;
         }
         
         .stat-value {
-            font-size: 1.3em;
+            font-size: 1.1em;
             font-weight: bold;
             color: #e94560;
-            margin-top: 5px;
+            margin-top: 3px;
         }
         
         .step-info {
-            font-size: 0.85em;
-            line-height: 1.6;
+            font-size: 0.8em;
+            line-height: 1.5;
         }
         
         .step-info p {
-            margin: 5px 0;
+            margin: 3px 0;
         }
         
         .step-info strong {
@@ -209,10 +208,10 @@
         }
         
         #status {
-            padding: 10px;
+            padding: 8px 12px;
             border-radius: 4px;
-            margin-bottom: 15px;
-            font-size: 0.9em;
+            margin-bottom: 10px;
+            font-size: 0.85em;
         }
         
         .status-connected {
@@ -235,8 +234,8 @@
         
         .controls-row {
             display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
         
         .controls-row button {
@@ -249,19 +248,20 @@
             left: 50%;
             transform: translate(-50%, -50%);
             color: #e94560;
-            font-size: 1.2em;
+            font-size: 1.1em;
             z-index: 100;
         }
         
         .spinner {
             display: inline-block;
-            width: 20px;
-            height: 20px;
+            width: 16px;
+            height: 16px;
             border: 3px solid rgba(233, 69, 96, 0.3);
             border-radius: 50%;
             border-top-color: #e94560;
             animation: spin 1s ease-in-out infinite;
-            margin-right: 10px;
+            margin-right: 8px;
+            vertical-align: middle;
         }
         
         @keyframes spin {
@@ -270,48 +270,48 @@
         
         .info-overlay {
             position: absolute;
-            bottom: 20px;
-            left: 20px;
+            bottom: 15px;
+            left: 15px;
             background: rgba(22, 33, 62, 0.9);
-            padding: 15px;
-            border-radius: 8px;
+            padding: 12px;
+            border-radius: 6px;
             border: 1px solid #e94560;
-            font-size: 0.85em;
-            max-width: 300px;
+            font-size: 0.75em;
+            max-width: 280px;
         }
         
         .legend {
             position: absolute;
-            top: 20px;
-            right: 20px;
+            top: 15px;
+            right: 15px;
             background: rgba(22, 33, 62, 0.9);
-            padding: 15px;
-            border-radius: 8px;
+            padding: 12px;
+            border-radius: 6px;
             border: 1px solid #e94560;
-            font-size: 0.85em;
+            font-size: 0.75em;
         }
         
         .legend-item {
             display: flex;
             align-items: center;
-            margin: 5px 0;
+            margin: 4px 0;
         }
         
         .legend-color {
-            width: 20px;
-            height: 10px;
-            margin-right: 10px;
+            width: 18px;
+            height: 8px;
+            margin-right: 8px;
             border-radius: 2px;
         }
         
         .slider-container {
-            margin-top: 10px;
+            margin-top: 8px;
         }
         
         input[type="range"] {
             -webkit-appearance: none;
             width: 100%;
-            height: 6px;
+            height: 5px;
             background: rgba(83, 52, 131, 0.5);
             border-radius: 3px;
             outline: none;
@@ -319,8 +319,8 @@
         
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             background: #e94560;
             border-radius: 50%;
             cursor: pointer;
@@ -330,7 +330,42 @@
             text-align: center;
             color: #e94560;
             font-weight: bold;
-            margin-top: 5px;
+            margin-top: 3px;
+            font-size: 0.85em;
+        }
+        
+        .debug-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 0.75em;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .debug-panel p {
+            margin: 2px 0;
+            color: #888;
+        }
+        
+        .debug-panel .info { color: #00b894; }
+        .debug-panel .warn { color: #fdcb6e; }
+        .debug-panel .error { color: #d63031; }
+        
+        .test-buttons {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .test-buttons button {
+            flex: 1;
+            min-width: 80px;
+            padding: 6px 10px;
+            font-size: 0.75em;
         }
     </style>
 </head>
@@ -391,6 +426,11 @@
                     <input type="number" id="learning-rate" step="0.001" value="0.01" min="0.0001">
                 </div>
                 <button class="btn-primary" id="btn-create">创建模型</button>
+                
+                <div class="test-buttons">
+                    <button class="btn-secondary" id="btn-test-api">测试API连接</button>
+                    <button class="btn-secondary" id="btn-test-create">测试创建模型</button>
+                </div>
             </div>
             
             <div class="panel">
@@ -440,6 +480,11 @@
                 <div class="step-info" id="step-details">
                 </div>
             </div>
+            
+            <div class="debug-panel" id="debug-panel">
+                <strong style="color: #e94560;">调试日志</strong>
+                <div id="debug-logs"></div>
+            </div>
         </div>
     </div>
     
@@ -448,6 +493,8 @@
     <script>
         class LossLandscapeVisualizer {
             constructor() {
+                this.log('初始化 LossLandscapeVisualizer...', 'info');
+                
                 this.socket = null;
                 this.scene = null;
                 this.camera = null;
@@ -456,7 +503,7 @@
                     isDragging: false,
                     isRightDragging: false,
                     previousMousePosition: { x: 0, y: 0 },
-                    spherical: { radius: 10, phi: Math.PI / 4, theta: Math.PI / 4 },
+                    spherical: { radius: 12, phi: Math.PI / 4, theta: Math.PI / 4 },
                     pan: { x: 0, y: 0, z: 0 }
                 };
                 
@@ -468,18 +515,34 @@
                 this.activeModel = null;
                 this.isTraining = false;
                 this.currentStep = 0;
+                this.lastSurfaceInfo = null;
                 
                 this.init();
             }
             
+            log(message, type = 'info') {
+                console.log(`[${type.toUpperCase()}] ${message}`);
+                const logsEl = document.getElementById('debug-logs');
+                if (logsEl) {
+                    const p = document.createElement('p');
+                    p.className = type;
+                    p.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                    logsEl.appendChild(p);
+                    logsEl.scrollTop = logsEl.scrollHeight;
+                }
+            }
+            
             init() {
+                this.log('开始初始化...');
                 this.initThreeJS();
                 this.initSocketIO();
                 this.initEventListeners();
                 this.animate();
+                this.log('初始化完成');
             }
             
             initThreeJS() {
+                this.log('初始化 Three.js 场景...');
                 const container = document.getElementById('canvas-container');
                 
                 this.scene = new THREE.Scene();
@@ -513,8 +576,35 @@
                 
                 this.createGrid();
                 this.createAxes();
+                this.createPlaceholderSurface();
                 
                 document.getElementById('loading').style.display = 'none';
+                this.log('Three.js 场景初始化完成');
+            }
+            
+            createPlaceholderSurface() {
+                const geometry = new THREE.PlaneGeometry(8, 8, 20, 20);
+                const positions = geometry.attributes.position.array;
+                
+                for (let i = 0; i < positions.length; i += 3) {
+                    const x = positions[i];
+                    const z = positions[i + 2];
+                    positions[i + 1] = Math.sin(x) * Math.cos(z) * 0.5;
+                }
+                
+                geometry.computeVertexNormals();
+                
+                const material = new THREE.MeshPhongMaterial({
+                    color: 0x533483,
+                    side: THREE.DoubleSide,
+                    shininess: 30,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                
+                const placeholder = new THREE.Mesh(geometry, material);
+                placeholder.rotation.x = -Math.PI / 2;
+                this.scene.add(placeholder);
             }
             
             updateCameraPosition() {
@@ -528,20 +618,23 @@
             }
             
             createGrid() {
-                const gridHelper = new THREE.GridHelper(20, 20, 0x533483, 0x2a2a4a);
+                const gridHelper = new THREE.GridHelper(16, 16, 0x533483, 0x2a2a4a);
                 gridHelper.position.y = -2;
                 this.scene.add(gridHelper);
             }
             
             createAxes() {
-                const axesHelper = new THREE.AxesHelper(5);
+                const axesHelper = new THREE.AxesHelper(4);
                 axesHelper.position.y = -2;
                 this.scene.add(axesHelper);
             }
             
             createSurface(W1, W2, loss, curvature) {
+                this.log(`创建曲面: grid_size=${W1.length}`);
+                
                 if (this.surfaceMesh) {
                     this.scene.remove(this.surfaceMesh);
+                    this.surfaceMesh = null;
                 }
                 
                 const gridSize = W1.length;
@@ -564,13 +657,20 @@
                     }
                 }
                 
+                this.log(`Loss 范围: ${minLoss.toFixed(4)} ~ ${maxLoss.toFixed(4)}`);
+                
                 const lossRange = maxLoss - minLoss || 1;
                 const curvRange = maxCurv - minCurv || 1;
                 
-                const scaleX = 10 / (W1[0][gridSize - 1] - W1[0][0] || 1);
-                const scaleY = 10 / (W2[0][gridSize - 1] - W2[0][0] || 1);
-                const offsetX = -W1[0][0] * scaleX - 5;
-                const offsetY = -W2[0][0] * scaleY - 5;
+                const w1Min = W1[0][0];
+                const w1Max = W1[0][gridSize - 1];
+                const w2Min = W2[0][0];
+                const w2Max = W2[gridSize - 1][0];
+                
+                const scaleX = 10 / (w1Max - w1Min || 1);
+                const scaleY = 10 / (w2Max - w2Min || 1);
+                const offsetX = -w1Min * scaleX - 5;
+                const offsetY = -w2Min * scaleY - 5;
                 
                 for (let i = 0; i < gridSize; i++) {
                     for (let j = 0; j < gridSize; j++) {
@@ -617,18 +717,29 @@
                 this.surfaceMesh.receiveShadow = true;
                 this.scene.add(this.surfaceMesh);
                 
-                return { scaleX, scaleY, offsetX, offsetY, minLoss, maxLoss, lossRange };
+                this.lastSurfaceInfo = { scaleX, scaleY, offsetX, offsetY, minLoss, maxLoss, lossRange };
+                return this.lastSurfaceInfo;
             }
             
             updatePath(history, surfaceInfo) {
+                if (!surfaceInfo) {
+                    this.log('没有 surfaceInfo，无法更新路径', 'warn');
+                    return;
+                }
+                
                 if (this.pathLine) {
                     this.scene.remove(this.pathLine);
+                    this.pathLine = null;
                 }
                 if (this.currentPoint) {
                     this.scene.remove(this.currentPoint);
+                    this.currentPoint = null;
                 }
                 
-                if (!history || history.length === 0) return;
+                if (!history || history.length === 0) {
+                    this.log('历史数据为空', 'warn');
+                    return;
+                }
                 
                 this.pathPoints = [];
                 
@@ -648,13 +759,15 @@
                     }
                 }
                 
+                this.log(`路径点数量: ${this.pathPoints.length}`);
+                
                 if (this.pathPoints.length > 1) {
                     const geometry = new THREE.BufferGeometry().setFromPoints(this.pathPoints);
                     const material = new THREE.LineBasicMaterial({
                         color: 0xfeca57,
-                        linewidth: 2,
+                        linewidth: 3,
                         transparent: true,
-                        opacity: 0.8
+                        opacity: 0.9
                     });
                     this.pathLine = new THREE.Line(geometry, material);
                     this.scene.add(this.pathLine);
@@ -663,31 +776,19 @@
                 if (this.pathPoints.length > 0) {
                     const lastPoint = this.pathPoints[this.pathPoints.length - 1];
                     
-                    const sphereGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                    const sphereGeometry = new THREE.SphereGeometry(0.18, 16, 16);
                     const sphereMaterial = new THREE.MeshPhongMaterial({
                         color: 0xe94560,
                         emissive: 0xe94560,
-                        emissiveIntensity: 0.3
+                        emissiveIntensity: 0.5
                     });
                     this.currentPoint = new THREE.Mesh(sphereGeometry, sphereMaterial);
                     this.currentPoint.position.copy(lastPoint);
                     this.scene.add(this.currentPoint);
-                    
-                    const ringGeometry = new THREE.RingGeometry(0.2, 0.25, 32);
-                    const ringMaterial = new THREE.MeshBasicMaterial({
-                        color: 0xe94560,
-                        side: THREE.DoubleSide,
-                        transparent: true,
-                        opacity: 0.6
-                    });
-                    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
-                    ring.rotation.x = -Math.PI / 2;
-                    ring.position.set(lastPoint.x, -1.95, lastPoint.z);
-                    this.scene.add(ring);
                 }
             }
             
-            highlightPointAtIndex(index, surfaceInfo) {
+            highlightPointAtIndex(index) {
                 if (index < 0 || index >= this.pathPoints.length) return;
                 
                 if (this.currentPoint) {
@@ -697,23 +798,47 @@
             
             initSocketIO() {
                 const statusEl = document.getElementById('status');
+                const serverUrl = 'http://localhost:5002';
+                
+                this.log(`尝试连接到: ${serverUrl}`);
                 
                 try {
-                    this.socket = io('http://localhost:5001', {
-                        transports: ['websocket', 'polling']
+                    this.socket = io(serverUrl, {
+                        transports: ['websocket', 'polling'],
+                        reconnection: true,
+                        reconnectionDelay: 1000,
+                        reconnectionDelayMax: 5000,
+                        reconnectionAttempts: 10
                     });
                     
                     this.socket.on('connect', () => {
+                        this.log('Socket.IO 连接成功!', 'info');
                         statusEl.className = 'status-connected';
-                        statusEl.innerHTML = '已连接到服务器';
+                        statusEl.innerHTML = '已连接到服务器 (ID: ' + this.socket.id + ')';
                     });
                     
                     this.socket.on('disconnect', () => {
+                        this.log('Socket.IO 断开连接', 'warn');
                         statusEl.className = 'status-disconnected';
                         statusEl.innerHTML = '与服务器断开连接';
                     });
                     
+                    this.socket.on('connect_error', (error) => {
+                        this.log(`连接错误: ${error.message}`, 'error');
+                        statusEl.className = 'status-disconnected';
+                        statusEl.innerHTML = '连接错误: ' + error.message;
+                    });
+                    
+                    this.socket.on('connected', (data) => {
+                        this.log(`收到 connected 事件: ${JSON.stringify(data)}`);
+                        if (data.models && data.models.length > 0) {
+                            this.log(`服务器已有模型: ${data.models.join(', ')}`);
+                        }
+                    });
+                    
                     this.socket.on('model_created', (data) => {
+                        this.log(`收到 model_created: ${JSON.stringify(data)}`);
+                        
                         this.models[data.name] = {
                             name: data.name,
                             optimizer: data.optimizer,
@@ -723,36 +848,53 @@
                         };
                         this.activeModel = data.name;
                         this.updateModelList();
+                        this.updateUIState();
                         this.showMessage(`模型 ${data.name} 创建成功！`, 'success');
                     });
                     
                     this.socket.on('training_started', (data) => {
+                        this.log(`收到 training_started: ${JSON.stringify(data)}`);
+                        
                         if (this.models[data.model_name]) {
                             this.models[data.model_name].isTraining = true;
                         }
                         this.isTraining = true;
                         this.updateUIState();
+                        this.updateModelList();
                     });
                     
                     this.socket.on('training_paused', (data) => {
+                        this.log(`收到 training_paused: ${JSON.stringify(data)}`);
+                        
                         if (this.models[data.model_name]) {
                             this.models[data.model_name].isTraining = false;
                         }
                         this.isTraining = false;
                         this.updateUIState();
+                        this.updateModelList();
                     });
                     
                     this.socket.on('training_complete', (data) => {
+                        this.log(`收到 training_complete: ${JSON.stringify(data)}`);
+                        
                         if (this.models[data.model_name]) {
                             this.models[data.model_name].isTraining = false;
                         }
                         this.isTraining = false;
                         this.updateUIState();
+                        this.updateModelList();
                         this.showMessage(`模型 ${data.model_name} 训练完成！`, 'success');
                     });
                     
                     this.socket.on('training_update', (data) => {
-                        if (!this.models[data.model_name]) return;
+                        if (this.currentStep % 10 === 0) {
+                            this.log(`收到 training_update (step=${data.step})`);
+                        }
+                        
+                        if (!this.models[data.model_name]) {
+                            this.log(`警告: 收到未知模型 ${data.model_name} 的更新`, 'warn');
+                            return;
+                        }
                         
                         const model = this.models[data.model_name];
                         model.history.push(data);
@@ -762,15 +904,20 @@
                             this.updateStats(data);
                             
                             if (data.surface && data.surface.W1) {
-                                const surfaceInfo = this.createSurface(
-                                    data.surface.W1,
-                                    data.surface.W2,
-                                    data.surface.loss,
-                                    data.surface.curvature
-                                );
-                                
-                                if (surfaceInfo) {
-                                    this.updatePath(model.history, surfaceInfo);
+                                this.log(`更新曲面 (step=${data.step})`);
+                                try {
+                                    const surfaceInfo = this.createSurface(
+                                        data.surface.W1,
+                                        data.surface.W2,
+                                        data.surface.loss,
+                                        data.surface.curvature
+                                    );
+                                    
+                                    if (surfaceInfo) {
+                                        this.updatePath(model.history, surfaceInfo);
+                                    }
+                                } catch (e) {
+                                    this.log(`创建曲面错误: ${e.message}`, 'error');
                                 }
                             }
                             
@@ -779,11 +926,14 @@
                     });
                     
                     this.socket.on('model_switched', (data) => {
+                        this.log(`收到 model_switched: ${JSON.stringify(data)}`);
+                        
                         this.activeModel = data.model_name;
                         if (this.models[data.model_name]) {
                             this.models[data.model_name].history = data.history;
                             this.models[data.model_name].isTraining = data.is_running;
                         }
+                        this.isTraining = data.is_running;
                         this.updateModelList();
                         this.updateUIState();
                         
@@ -791,25 +941,31 @@
                         if (history.length > 0) {
                             const lastData = history[history.length - 1];
                             this.updateStats(lastData);
+                            this.showStepDetails(lastData);
                         }
                         this.updateSlider();
                     });
                     
                     this.socket.on('step_details', (data) => {
+                        this.log(`收到 step_details`);
                         this.showStepDetails(data.step);
                     });
                     
                     this.socket.on('error', (data) => {
+                        this.log(`服务器错误: ${data.message}`, 'error');
                         this.showMessage(data.message, 'error');
                     });
                     
                 } catch (e) {
+                    this.log(`Socket.IO 初始化错误: ${e.message}`, 'error');
                     statusEl.className = 'status-disconnected';
-                    statusEl.innerHTML = '连接失败: ' + e.message;
+                    statusEl.innerHTML = '初始化失败: ' + e.message;
                 }
             }
             
             initEventListeners() {
+                this.log('初始化事件监听器...');
+                
                 const container = document.getElementById('canvas-container');
                 
                 container.addEventListener('mousedown', (e) => {
@@ -885,11 +1041,19 @@
                     const optimizer = document.getElementById('optimizer').value;
                     const lr = parseFloat(document.getElementById('learning-rate').value) || 0.01;
                     
+                    this.log(`点击创建模型: name=${name}, optimizer=${optimizer}, lr=${lr}`);
+                    
                     if (this.models[name]) {
                         this.showMessage(`模型 ${name} 已存在`, 'error');
                         return;
                     }
                     
+                    if (!this.socket || !this.socket.connected) {
+                        this.showMessage('未连接到服务器，请检查连接', 'error');
+                        return;
+                    }
+                    
+                    this.log('发送 create_model 事件...');
                     this.socket.emit('create_model', {
                         name: name,
                         optimizer: optimizer,
@@ -898,15 +1062,30 @@
                 });
                 
                 document.getElementById('btn-start').addEventListener('click', () => {
+                    this.log('点击开始训练按钮');
+                    
                     if (!this.activeModel) {
                         this.showMessage('请先选择或创建一个模型', 'error');
                         return;
                     }
+                    
+                    if (!this.socket || !this.socket.connected) {
+                        this.showMessage('未连接到服务器', 'error');
+                        return;
+                    }
+                    
+                    this.log(`发送 start_training: ${this.activeModel}`);
                     this.socket.emit('start_training', { model_name: this.activeModel });
                 });
                 
                 document.getElementById('btn-pause').addEventListener('click', () => {
-                    if (!this.activeModel) return;
+                    this.log('点击暂停按钮');
+                    
+                    if (!this.activeModel) {
+                        return;
+                    }
+                    
+                    this.log(`发送 pause_training: ${this.activeModel}`);
                     this.socket.emit('pause_training', { model_name: this.activeModel });
                 });
                 
@@ -920,19 +1099,59 @@
                         this.updateStats(model.history[index]);
                         this.showStepDetails(model.history[index]);
                         
-                        if (this.surfaceMesh && this.pathPoints.length > index) {
-                            this.highlightPointAtIndex(index, {
-                                scaleX: 1,
-                                scaleY: 1,
-                                offsetX: 0,
-                                offsetY: 0,
-                                minLoss: 0,
-                                maxLoss: 1,
-                                lossRange: 1
-                            });
+                        if (this.pathPoints.length > index) {
+                            this.highlightPointAtIndex(index);
                         }
                     }
                 });
+                
+                document.getElementById('btn-test-api').addEventListener('click', async () => {
+                    this.log('测试 API 连接...');
+                    try {
+                        const response = await fetch('http://localhost:5002/api/health');
+                        const data = await response.json();
+                        this.log(`API 测试成功: ${JSON.stringify(data)}`, 'info');
+                        this.showMessage('API 连接成功！', 'success');
+                    } catch (e) {
+                        this.log(`API 测试失败: ${e.message}`, 'error');
+                        this.showMessage('API 连接失败: ' + e.message, 'error');
+                    }
+                });
+                
+                document.getElementById('btn-test-create').addEventListener('click', async () => {
+                    this.log('测试创建模型 API...');
+                    try {
+                        const testName = 'test_' + Date.now();
+                        const response = await fetch('http://localhost:5002/api/test_create', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: testName,
+                                optimizer: 'sgd',
+                                lr: 0.01
+                            })
+                        });
+                        const data = await response.json();
+                        this.log(`创建模型 API 测试: ${JSON.stringify(data)}`, data.success ? 'info' : 'error');
+                        
+                        if (data.success && this.socket && this.socket.connected) {
+                            this.models[testName] = {
+                                name: testName,
+                                optimizer: 'sgd',
+                                lr: 0.01,
+                                history: [],
+                                isTraining: false
+                            };
+                            this.activeModel = testName;
+                            this.updateModelList();
+                            this.updateUIState();
+                        }
+                    } catch (e) {
+                        this.log(`创建模型 API 测试失败: ${e.message}`, 'error');
+                    }
+                });
+                
+                this.log('事件监听器初始化完成');
             }
             
             updateModelList() {
@@ -952,11 +1171,18 @@
                     tag.className = 'model-tag' + (name === this.activeModel ? ' active' : '');
                     tag.innerHTML = `
                         ${name} 
-                        <span style="font-size: 0.75em; opacity: 0.7;">(${model.optimizer})</span>
+                        <span style="font-size: 0.7em; opacity: 0.7;">(${model.optimizer})</span>
                         ${model.isTraining ? '<span style="color: #00b894;">●</span>' : ''}
                     `;
                     tag.addEventListener('click', () => {
-                        this.socket.emit('switch_model', { model_name: name });
+                        this.log(`点击切换模型: ${name}`);
+                        if (this.socket && this.socket.connected) {
+                            this.socket.emit('switch_model', { model_name: name });
+                        } else {
+                            this.activeModel = name;
+                            this.updateModelList();
+                            this.updateUIState();
+                        }
                     });
                     container.appendChild(tag);
                 }
@@ -983,7 +1209,12 @@
                     document.getElementById('status').className = 'status-connected';
                     statStatus.textContent = '已暂停';
                     statStatus.style.color = '#00b894';
+                } else {
+                    statStatus.textContent = '待机';
+                    statStatus.style.color = '#e94560';
                 }
+                
+                this.log(`UI状态: hasActiveModel=${hasActiveModel}, isTraining=${isTraining}`);
             }
             
             updateStats(data) {
@@ -1028,7 +1259,7 @@
                     <p><strong>模型:</strong> ${stepData.model_name}</p>
                     <p><strong>Loss:</strong> ${stepData.loss.toFixed(6)}</p>
                     <p><strong>准确率:</strong> ${(stepData.accuracy * 100).toFixed(2)}%</p>
-                    <hr style="border-color: #533483; margin: 10px 0;">
+                    <hr style="border-color: #533483; margin: 8px 0;">
                     <p><strong>主要参数:</strong></p>
                     ${weightsHtml}
                 `;
@@ -1057,12 +1288,15 @@
             
             animate() {
                 requestAnimationFrame(() => this.animate());
-                this.renderer.render(this.scene, this.camera);
+                if (this.renderer && this.scene && this.camera) {
+                    this.renderer.render(this.scene, this.camera);
+                }
             }
         }
         
         window.addEventListener('DOMContentLoaded', () => {
-            new LossLandscapeVisualizer();
+            console.log('DOM 加载完成，初始化应用...');
+            window.visualizer = new LossLandscapeVisualizer();
         });
     </script>
 </body>
