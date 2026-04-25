@@ -798,7 +798,7 @@
             
             initSocketIO() {
                 const statusEl = document.getElementById('status');
-                const serverUrl = 'http://localhost:5002';
+                const serverUrl = 'http://localhost:5003';
                 
                 this.log(`尝试连接到: ${serverUrl}`);
                 
@@ -1108,7 +1108,7 @@
                 document.getElementById('btn-test-api').addEventListener('click', async () => {
                     this.log('测试 API 连接...');
                     try {
-                        const response = await fetch('http://localhost:5002/api/health');
+                        const response = await fetch('http://localhost:5003/api/health');
                         const data = await response.json();
                         this.log(`API 测试成功: ${JSON.stringify(data)}`, 'info');
                         this.showMessage('API 连接成功！', 'success');
@@ -1122,7 +1122,7 @@
                     this.log('测试创建模型 API...');
                     try {
                         const testName = 'test_' + Date.now();
-                        const response = await fetch('http://localhost:5002/api/test_create', {
+                        const response = await fetch('http://localhost:5003/api/test_create', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
